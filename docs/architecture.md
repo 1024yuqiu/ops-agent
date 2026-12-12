@@ -101,7 +101,7 @@ ops-agent/
 
 ## 4. 13 个工具的落点
 
-| 工具 | 模块 | 需审批 | 实现期 | 实现时依赖 |
+| 工具 | 模块 | 需审批 | 实现阶段 | 实现时依赖 |
 |---|---|---|---|---|
 | node_list | `mcp_server/tools/observe.py` → `services/observe.py` | 否 | 已实现 | nodes.probe 健康探针；事故库只读（未闭环事故号） |
 | metrics_query | `mcp_server/tools/observe.py` → `services/observe.py` | 否 | 已实现 | 节点状态文件里的指标序列 |
@@ -115,9 +115,9 @@ ops-agent/
 | exec_step_run | `mcp_server/tools/execution.py` → `safety/executor.py` | **是** | 已实现 | 审批状态校验 → safety.command_filter → safety.channel（sim / ssh）→ nodectl |
 | rollback_run | `mcp_server/tools/execution.py` → `safety/executor.py` | 否（原审批范围内） | 已实现 | safety.snapshot、safety.command_filter、safety.channel |
 | verify_check | `mcp_server/tools/execution.py` → `services/verify.py` | 否 | 已实现 | nodes 探针接口 |
-| incident_note | `mcp_server/tools/incident.py` | 否（仅记录） | 四期 | store.db（incidents.handoff_json、audit_log） |
+| incident_note | `mcp_server/tools/incident.py` | 否（仅记录） | 评测与成绩单 | store.db（incidents.handoff_json、audit_log） |
 
-方案/执行类 6 个工具三期接实（见第 14 节）；`incident_note` 仍是接口桩：参数按 schema 校验，返回 `status=not_implemented`、`data=null`。SOP 类 2 个工具读真实 SOP（见第 11 节）。观测类 4 个工具已读真实的模拟节点状态，返回结构沿用第 1 单定版；定版之外只有三处向后兼容的扩充：`NodeId` 校验由 `^node-\d+$` 放宽为 `^[a-z][a-z0-9-]*$`（设定集的节点名是 hq-app-01 这类），`MetricName` 枚举增加 SOP 用到的 `worker_busy`、`mem_rss_mb`、`log_bytes`、`log_rate_mb_per_min`，`metrics_query` 增加可选入参 `scope`（SOP 里的 `--service`、`--volume`、`--file`）。
+方案/执行类 6 个工具在处置闭环阶段接实（见第 14 节）；`incident_note` 仍是接口桩：参数按 schema 校验，返回 `status=not_implemented`、`data=null`。SOP 类 2 个工具读真实 SOP（见第 11 节）。观测类 4 个工具已读真实的模拟节点状态，返回结构沿用第 1 单定版；定版之外只有三处向后兼容的扩充：`NodeId` 校验由 `^node-\d+$` 放宽为 `^[a-z][a-z0-9-]*$`（设定集的节点名是 hq-app-01 这类），`MetricName` 枚举增加 SOP 用到的 `worker_busy`、`mem_rss_mb`、`log_bytes`、`log_rate_mb_per_min`，`metrics_query` 增加可选入参 `scope`（SOP 里的 `--service`、`--volume`、`--file`）。
 
 ## 5. 数据设计
 
@@ -139,9 +139,9 @@ ops-agent/
   - 同源去重：部分唯一索引保证同一去重键未闭环时只有一条事故。只有 `resolved`（修好）和 `dismissed`（人工关闭或注入器复位）算闭环；`rolled_back`、`handoff`、审批被拒或作废时故障仍在，若算闭环，巡检会对同一故障反复开单、反复回滚。
   - CHECK 兜底：拒绝必须带非空理由；转人工证据包至少有概述与根因判断；关闭时间不早于发现时间（按 `julianday` 比较）；`fault_type` 与场景 schema 同一枚举。`updated_at` 由触发器维护。
 - `audit_log`：一动作一行，覆盖工具调用（名称、参数、结果状态、完整返回）、模型调用（模型、输入/输出 token、折算成本与单价出处、完整输入输出原文）、耗时、方案步骤、命令原文、退出码、原始 stdout/stderr、过滤命中规则、审批决定与理由。触发器禁止 UPDATE、DELETE 和 `INSERT OR REPLACE` 覆盖（REPLACE 默认不触发 DELETE 触发器，需单独拦）。
-- `v_incident_ledger`：对账视图，每事故一行汇总全程耗时、审批等待、模型调用次数、token、成本、执行步数、拦截次数。成绩单、评测报告、README 的数字都从这里取。库里没有节点状态表，「节点红了却没有未闭环事故」的漏单比对由四期对账页把本视图与 `node_list` 实时结果在应用层对齐。
+- `v_incident_ledger`：对账视图，每事故一行汇总全程耗时、审批等待、模型调用次数、token、成本、执行步数、拦截次数。成绩单、评测报告、README 的数字都从这里取。库里没有节点状态表，「节点红了却没有未闭环事故」的漏单比对由评测与成绩单阶段的对账页把本视图与 `node_list` 实时结果在应用层对齐。
 
-方案在三期前先以 JSON 存在 `incidents.plan_json`。若三期需要同一事故多版方案（被拒后重提），再拆独立 `plans` 表。
+方案在处置闭环阶段之前先以 JSON 存在 `incidents.plan_json`。若处置闭环阶段需要同一事故多版方案（被拒后重提），再拆独立 `plans` 表。
 
 ## 6. 配置约定
 
@@ -151,17 +151,17 @@ ops-agent/
 - 网络监听默认只绑 `127.0.0.1`。MCP 服务没有认证层，`streamable-http` 传输绑定非回环地址时配置加载直接报错。
 - 配置与 `schemas/`、`content/` 按仓库根目录定位，项目以源码检出 + `uv sync`（可编辑安装）方式运行，不打 wheel 分发。
 
-## 7. 后续各期往哪里填
+## 7. 后续各阶段往哪里填
 
-| 期 | 主要改动位置 |
+| 阶段 | 主要改动位置 |
 |---|---|
-| 一期后续单 | `content/sop/` 14 篇正文（已完成）；模拟节点、健康探针与观测类 4 个工具（已完成，见第 9 节）；`nodes/injector.py` 与 nodectl；`console/` 空架子；`store/vector.py` 灌数据脚本 |
-| 二期 | `agent/patrol.py`（巡检与告警接入已完成，见第 10 节；「持续 N 分钟」类条件待按多次探针结果判定）；`sop_search`、`sop_get_doc` 2 个工具已接实（二期第 2 单）；`agent/diagnosis.py` 诊断 Agent 已完成（二期第 3 单，见第 12 节），审计写入 `tool_call` / `diagnosis_concluded` |
-| 三期 | `safety/`（难档）；`agent/controller.py`（难档）；`plan_propose`、`approval_status`、`snapshot_save`、`exec_step_run`、`rollback_run`、`verify_check` 6 个工具接实；演示台审批页 |
-| 四期 | 评测运行器 `src/opsagent/eval/`、评测集 `content/eval/evalset.json`、`results/eval-report.md` 与同源 JSON、演示台成绩单页（已完成，见第 17 节）；待做：`incident_note` 接实、对账视图上屏、单事故 token 上限（`OPSAGENT_MAX_TOKENS_PER_INCIDENT`，接入模型调用时启用） |
-| 五期 | 演示视频；上线部署 |
+| 模拟节点与故障注入后续单 | `content/sop/` 14 篇正文（已完成）；模拟节点、健康探针与观测类 4 个工具（已完成，见第 9 节）；`nodes/injector.py` 与 nodectl；`console/` 空架子；`store/vector.py` 灌数据脚本 |
+| 巡检与诊断 | `agent/patrol.py`（巡检与告警接入已完成，见第 10 节；「持续 N 分钟」类条件待按多次探针结果判定）；`sop_search`、`sop_get_doc` 2 个工具已接实（巡检与诊断阶段第 2 单）；`agent/diagnosis.py` 诊断 Agent 已完成（巡检与诊断阶段第 3 单，见第 12 节），审计写入 `tool_call` / `diagnosis_concluded` |
+| 处置闭环 | `safety/`（难档）；`agent/controller.py`（难档）；`plan_propose`、`approval_status`、`snapshot_save`、`exec_step_run`、`rollback_run`、`verify_check` 6 个工具接实；演示台审批页 |
+| 评测与成绩单 | 评测运行器 `src/opsagent/eval/`、评测集 `content/eval/evalset.json`、`results/eval-report.md` 与同源 JSON、演示台成绩单页（已完成，见第 17 节）；待做：`incident_note` 接实、对账视图上屏、单事故 token 上限（`OPSAGENT_MAX_TOKENS_PER_INCIDENT`，接入模型调用时启用） |
+| 演示与上线 | 演示视频；上线部署 |
 
-## 8. 一期之后接沙箱部署
+## 8. 模拟节点与故障注入之后接沙箱部署
 
 1. 沙箱机：一次性 Linux 云主机或本地虚拟机，只跑本仓库，不存放其他系统的数据与凭据；模型凭据用专用、可随时吊销的 key。
 2. 部署：`git clone` → `uv sync --frozen`（按 `uv.lock` 原样复现）→ 写 `/etc/ops-agent.env`（从 `.env.example` 复制改值）。
@@ -170,7 +170,7 @@ ops-agent/
 5. 对外：只公开演示台，经反向代理加 HTTPS 与访问口令；演示台不暴露 MCP 执行接口。
 6. 重置与销毁：一键重置 = 停进程 → 删 `var/` → 重新初始化；演示季结束直接销毁沙箱机。
 
-## 9. 模拟节点与健康探针（一期第 5 单）
+## 9. 模拟节点与健康探针（模拟节点与故障注入阶段第 5 单）
 
 ### 9.1 状态文件
 
@@ -198,14 +198,14 @@ ops-agent/
 
 - 读：每次从磁盘读最新文件，不缓存。MCP 服务、故障注入器、巡检以后是不同进程，各自改完对方马上可见。
 - 写：`NodeStore.update(node_id, change)` 在 `var/nodes/.lock`（独占创建的锁文件，60 秒视为残留）内读 → 改 → 写临时文件 → `os.replace` 原子替换，不会写出半截文件。
-- 初始化：`ensure_initialized()` 只给缺文件的节点写健康基线，已有状态绝不覆盖；工具层每次调用都会先确保初始化，所以冷启动后第一次 `node_list` 就是四台全绿。`reset()` 才会覆盖，由调用方（四期「一键重置」）负责确认。
+- 初始化：`ensure_initialized()` 只给缺文件的节点写健康基线，已有状态绝不覆盖；工具层每次调用都会先确保初始化，所以冷启动后第一次 `node_list` 就是四台全绿。`reset()` 才会覆盖，由调用方（评测与成绩单阶段的「一键重置」）负责确认。
 - 坏文件：不是合法 JSON 或字段不合模型，抛 `NodeStateError`，工具层返回 `status=error`，`node_list` 里该节点标 `unknown`；不会悄悄重建，免得把故障现场当成「没初始化」冲掉。
 - 基线可复现：随机数种子固定为节点名，同一时刻生成的基线逐字相同。基线只含稳态数据，不含任何故障关键词。
 - 节点数量：`OPSAGENT_NODE_COUNT` 取 3 时只启用前 3 台（不含 ci-01）。
 
 ### 9.3 健康探针（`nodes/probe.py`）
 
-结论三档：`healthy`（无 warning 及以上）、`degraded`（有 warning）、`down`（有 critical）。`info` 级只记录，不影响结论。`node_list` 每次现场探测，不健康时 `message` 逐台写明原因。探针只判断此刻的值，「持续 N 分钟」这类时长条件由二期巡检按多次探针结果判定。
+结论三档：`healthy`（无 warning 及以上）、`degraded`（有 warning）、`down`（有 critical）。`info` 级只记录，不影响结论。`node_list` 每次现场探测，不健康时 `message` 逐台写明原因。探针只判断此刻的值，「持续 N 分钟」这类时长条件由巡检与诊断阶段按多次探针结果判定。
 
 | 规则 | 条件 | 级别 | 出处 |
 |---|---|---|---|
@@ -234,7 +234,7 @@ ops-agent/
 - `config_get`：键先按原样查，再查别名表，再补 `service.` 前缀（`saas-api.timeout_ms` 即 `service.saas-api.timeout_ms`）。找不到不算错误：`status=ok`、`value=null`，`message` 说明。`source` 按键前缀归到配置文件（`conf/<服务>.yaml`、`conf/logging.yaml`、`conf/scheduler.yaml` 等）。
 - 未知节点、坏状态文件一律 `status=error`，不抛协议错误；参数格式不合（节点 id 含空格、指标名不在枚举内）仍由 MCP 参数校验拒绝。
 
-## 10. 巡检、告警去重与 Webhook 入口（二期第 1 单）
+## 10. 巡检、告警去重与 Webhook 入口（巡检与诊断阶段第 1 单）
 
 ### 10.1 结构
 
@@ -303,7 +303,7 @@ uv run python scripts/patrol_selfcheck.py              # 自检
 
 安全：要求 `application/json`（浏览器跨站表单发不出）；设了 `OPSAGENT_WEBHOOK_TOKEN` 则必须带 `Authorization: Bearer <令牌>`；没设令牌时只在服务绑回环地址时开放。载荷只作数据入库，落库用参数化 SQL，页面用 `textContent` 渲染。
 
-## 11. SOP 本地检索（二期第 2 单）
+## 11. SOP 本地检索（巡检与诊断阶段第 2 单）
 
 `sop_search` 是**本地词法检索**，纯标准库，不调任何外部服务，不下载模型。返回的 `score` 是 BM25 分数，**只用于同一次查询内的排序**，不是概率，也不能跨查询比较，与其他作品的向量相似度无可比性。
 
@@ -314,7 +314,7 @@ uv run python scripts/patrol_selfcheck.py              # 自检
 - **`sop_get_doc`**：直接读 `content/sop/` 原文返回（含 front matter），`doc_id` 不存在时 `status=error`，`message` 给出可用范围。为此入参校验由正则放宽为非空字符串，由工具返回结构化错误。
 - 自检：`scripts/sop_selfcheck.py`。
 
-## 12. 诊断 Agent（二期第 3 单）
+## 12. 诊断 Agent（巡检与诊断阶段第 3 单）
 
 确定性流程，不接任何外部模型，跑通不依赖网络与额度。诊断代码里没有场景编号，不读场景定义，不直读节点状态文件，只经 MCP 只读工具取数（`agent/mcp_client.py` 以子进程 + stdio 拉起本仓库的 MCP 服务）。
 
@@ -357,16 +357,16 @@ uv run python scripts/patrol_selfcheck.py              # 自检
 | `step` | 对应的 SOP 排查步骤，如 `SOP-01 排查步骤 1` |
 | `stance` | supports（支持结论）/ refutes（排除某方向）/ context（背景） |
 
-回溯：按 `audit_id` 取审计行的 `tool_result_json`（工具返回原文），按 `values[].path` 重放，值必须相等（或包含）。`hypotheses[].checks[]` 是逐步判定，带 SOP 原文首句（取自 `sop_get_doc`）与证据编号。结论其余字段：`root_cause`、`fault_type`（场景同一枚举）、`excluded`、`missing`、`sop_refs`（篇目、章节、用途、检索名次、章节是否在原文中存在）、`disposition`（`auto_fix` / `handoff` / `none`、引用的 SOP 处置章节、转人工依据、执行前须核验的前提、建议人工动作；不含可执行方案，方案生成在三期）、`confidence`（level、说明、依据、缺口：只读工具查不到的 SOP 步骤如实列出）。
+回溯：按 `audit_id` 取审计行的 `tool_result_json`（工具返回原文），按 `values[].path` 重放，值必须相等（或包含）。`hypotheses[].checks[]` 是逐步判定，带 SOP 原文首句（取自 `sop_get_doc`）与证据编号。结论其余字段：`root_cause`、`fault_type`（场景同一枚举）、`excluded`、`missing`、`sop_refs`（篇目、章节、用途、检索名次、章节是否在原文中存在）、`disposition`（`auto_fix` / `handoff` / `none`、引用的 SOP 处置章节、转人工依据、执行前须核验的前提、建议人工动作；不含可执行方案，方案生成在处置闭环阶段）、`confidence`（level、说明、依据、缺口：只读工具查不到的 SOP 步骤如实列出）。
 
 ### 12.4 落库口径（不改 DDL、不加枚举）
 
 - 每次工具调用尝试一行 `audit_log`：`tool_call`，actor `diagnosis_agent`，trace_id = 诊断号，带工具名、参数、状态、返回原文、耗时。
 - 结论一行 `audit_log`：`diagnosis_concluded`，`payload_json` 是完整结论，这是诊断结论的正本；多次诊断各留一版，展示取最新。
 - 事故表只写摘要列：`fault_type`、`root_cause`、`sop_refs_json`、`auto_fixable`。`evidence_json` 不动：它归巡检/告警，同源告警合并时会整体刷新。
-- 建议方向为转人工：事故推进到 `handoff`，`handoff_json` 写证据包（与 MCP `EvidencePack` 同形），`closed_at` 记落档时间，另写一行 `handoff` 审计。其余结论事故停在 `diagnosing`（可自动修的等三期方案生成；未见异常的由人工关闭）。
+- 建议方向为转人工：事故推进到 `handoff`，`handoff_json` 写证据包（与 MCP `EvidencePack` 同形），`closed_at` 记落档时间，另写一行 `handoff` 审计。其余结论事故停在 `diagnosing`（可自动修的等处置闭环阶段生成方案；未见异常的由人工关闭）。
 - 转人工的事故不再诊断（SOP-14：转人工后 Agent 不再处理）。诊断期间事故被人工改了状态，结论只记审计，不改事故表。
-- 转人工证据包由诊断直接写库：`incident_note` 工具仍是四期桩，届时改为经该工具提交。
+- 转人工证据包由诊断直接写库：`incident_note` 工具仍是接口桩（评测与成绩单阶段接实），届时改为经该工具提交。
 
 ### 12.5 评测口径（转人工 / 自动修的分母）
 
@@ -384,7 +384,7 @@ uv run python -m opsagent.agent.diagnosis show INC-20261211-0001 --json         
 uv run python scripts/diagnosis_selfcheck.py                                      # 端到端自检（12 场景 + 反例）
 ```
 
-## 13. Prometheus 数据源与通知出口（二期第 4 单）
+## 13. Prometheus 数据源与通知出口（巡检与诊断阶段第 4 单）
 
 两个企业接口：`metrics_query` 可切到 Prometheus 取数（企业接口 #2），事故事件可推到企业微信 / 钉钉 / 飞书 / SMTP（企业接口 #5）。两者都默认关闭，不开不影响第 1–3 单的任何口径。
 
@@ -415,7 +415,7 @@ uv run python scripts/diagnosis_selfcheck.py                                    
 - 失败口径：任何发送异常都吞在 `notify()` 内，只写日志与审计（`audit_log` note，`event=notify_sent` / `notify_failed`），不影响主流程；错误文本里的 Webhook 地址、密钥、SMTP 密码会被抹掉；发送带超时。
 - 自检：`scripts/metrics_selfcheck.py`（开关、暴露器、查询形状、不可达不回退，本地假 API）、`scripts/notify_selfcheck.py`（四通道 payload、本地 mock 接收、触发点、失败不影响主流程）。
 
-## 14. 处置闭环（三期）
+## 14. 处置闭环
 
 诊断结论为「可自动修」的事故走闭环；转人工类（S05、S09–S12）诊断后停在 handoff，`propose` 直接拒绝，不进闭环。流程顺序写死，不用模型决定。
 
@@ -450,17 +450,17 @@ uv run python scripts/diagnosis_selfcheck.py                                    
 
 `content/demo/demo-script.json`（演示专用配置，不改场景与标准答案）：主幕 S01；回滚幕 S06 + 变体 `stale-tls-cert`（注入时把 `service.oa-web.tls.cert` 改成不存在的旧文件，探针与诊断看不到；恢复端口重启后 /health 500，验收失败回滚）。
 
-## 15. 事故/审计库三引擎（三期，企业接口 #1）
+## 15. 事故/审计库三引擎（处置闭环阶段，企业接口 #1）
 
 `store/sql.py` 是适配层：业务代码只写一种 SQL（`?` 占位），适配层按引擎换占位符、抹平行类型；引擎差异只有时间排序、JSON 取值、写事务加锁（SQLite `BEGIN IMMEDIATE` / MySQL `GET_LOCK` / PostgreSQL `pg_advisory_xact_lock`）与自增主键取回。`IncidentStore`、`DiagnosisStore`、`RemediationStore`、演示台读接口、通知审计、`node_list` 的未闭环事故都经它。
 
 DDL：`schemas/incident_audit.sql`（SQLite 正本，未改）、`schemas/mysql/incident_audit.sql`（8.0.16+）、`schemas/postgresql/incident_audit.sql`（16+）。同样的列、枚举、CHECK、只追加触发器与对账视图；MySQL 没有部分唯一索引，用 `ux_*` 虚拟生成列 + 唯一索引表达（读接口不外露）。首次连接自动迁移，已建则跳过。
 
-## 16. 告警/资产与 CMDB 备接（三期，企业接口 #3、#6）
+## 16. 告警/资产与 CMDB 备接（处置闭环阶段，企业接口 #3、#6）
 
 `integrations/monitor.py`（Zabbix JSON-RPC、夜莺 HTTP API → `IncidentStore.raise_alert`，与 Webhook 同一条去重路径）、`integrations/cmdb.py`（按节点名查资产，诊断服务出结论后写 `context.cmdb`，不参与判定）、`integrations/mocks.py`（按 `contracts/*.json` 校验请求的本地 mock）。默认全关。
 
-## 17. 评测运行器与成绩单（四期）
+## 17. 评测运行器与成绩单
 
 | 模块 | 职责 |
 |---|---|
