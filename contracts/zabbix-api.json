@@ -1,0 +1,37 @@
+{
+  "name": "Zabbix JSON-RPC（告警与资产，企业接口 #3 备接）",
+  "version": 1,
+  "notes": "对齐 Zabbix 6.4+ 公开 API：JSON-RPC 2.0、API 令牌放 Authorization: Bearer。适配器只调下列三个只读方法。数据均为虚构，仅做演示用途。",
+  "transport": {
+    "method": "POST",
+    "path": "/api_jsonrpc.php",
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <token>"},
+    "request_required": ["jsonrpc", "method", "params", "id"],
+    "jsonrpc": "2.0",
+    "response_ok_required": ["jsonrpc", "result", "id"],
+    "response_error_required": ["jsonrpc", "error", "id"],
+    "error_required": ["code", "message"]
+  },
+  "methods": {
+    "problem.get": {
+      "params_required": ["output"],
+      "result_item_required": {"eventid": "string", "objectid": "string", "clock": "string", "name": "string", "severity": "string"},
+      "result_item_optional": {"tags": "array"}
+    },
+    "trigger.get": {
+      "params_required": ["triggerids", "selectHosts"],
+      "result_item_required": {"triggerid": "string", "hosts": "array"},
+      "host_item_required": {"host": "string"}
+    },
+    "host.get": {
+      "params_required": ["output"],
+      "result_item_required": {"hostid": "string", "host": "string"},
+      "result_item_optional": {"interfaces": "array", "tags": "array", "name": "string", "status": "string"}
+    }
+  },
+  "mapping": {
+    "severity": {"5": "critical", "4": "critical", "3": "warning", "2": "warning", "1": "skip", "0": "skip"},
+    "node_id": "trigger.get → hosts[0].host（必须是本系统节点名，否则跳过）",
+    "rule": "problem 标签 opsagent_rule 的值；没有时取 name 规范化（去首尾空白、合并空白、转小写）"
+  }
+}

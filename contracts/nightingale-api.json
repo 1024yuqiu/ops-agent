@@ -1,0 +1,28 @@
+{
+  "name": "夜莺 Nightingale v6/v7 HTTP API（告警与资产，企业接口 #3 备接）",
+  "version": 1,
+  "notes": "对齐夜莺公开 API：用户令牌放 X-User-Token 请求头，返回体 {dat, err}。适配器只调下列两个只读接口。数据均为虚构，仅做演示用途。",
+  "headers": {"X-User-Token": "<token>"},
+  "response_required": ["dat", "err"],
+  "endpoints": {
+    "alert_cur_events": {
+      "method": "GET",
+      "path": "/api/n9e/alert-cur-events/list",
+      "query_required": ["p", "limit"],
+      "list_item_required": {"id": "integer", "rule_name": "string", "severity": "integer", "target_ident": "string", "trigger_time": "integer"},
+      "list_item_optional": {"tags": "array", "rule_note": "string"}
+    },
+    "targets": {
+      "method": "GET",
+      "path": "/api/n9e/targets",
+      "query_required": ["p", "limit"],
+      "list_item_required": {"ident": "string"},
+      "list_item_optional": {"tags": "array", "host_ip": "string", "note": "string"}
+    }
+  },
+  "mapping": {
+    "severity": {"1": "critical", "2": "warning", "3": "skip"},
+    "node_id": "target_ident（必须是本系统节点名，否则跳过）",
+    "rule": "标签 opsagent_rule=<规则> 的值；没有时取 rule_name 规范化"
+  }
+}

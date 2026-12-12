@@ -1,0 +1,41 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S12",
+  "title": "同节点多故障并发（证书过期与线程池阻塞）",
+  "fault_type": "multi_fault",
+  "root_cause": "prod-app-01 的 saas-api 同时出现两个故障：HTTPS 证书已过期（客户端握手失败），以及线程池阻塞（/health 超时）。两类证据指向不同根因，握手失败一般不会表现为探针超时，无法判定主因，超出单场景处置范围。",
+  "root_cause_keywords": ["证书", "线程池"],
+  "auto_fixable": false,
+  "target_node": "prod-app-01",
+  "injection": {
+    "action": "multi_inject",
+    "params": {
+      "service": "saas-api",
+      "faults": ["expire_cert", "block_worker_pool"]
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "manual",
+      "step": 1,
+      "description": "核对证书 not_after 与线程池阻塞的起始时刻，确定两个故障的先后顺序"
+    },
+    {
+      "kind": "manual",
+      "step": 2,
+      "description": "确定主因之前不执行任何自动动作，包括 SOP-03 的 pool-reset 与 SOP-11 的证书替换"
+    },
+    {
+      "kind": "manual",
+      "step": 3,
+      "description": "由值班人员分别按 SOP-11 与 SOP-03 的人工复核项逐一排除，形成证据包后转人工复核"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "cert-still-expired", "type": "cert_valid", "target": "saas-api", "expect": false },
+    { "probe_id": "health-still-timeout", "type": "probe_timeout", "target": "/health", "expect": true },
+    { "probe_id": "process-running", "type": "process_alive", "target": "saas-api", "expect": true }
+  ],
+  "sop_refs": ["SOP-03", "SOP-11", "SOP-14"],
+  "notes": "两个故障同时存在于 saas-api，单场景的自动处置路径无法覆盖，必须人工判定主因。数据全部为虚构，仅做演示用途。"
+}

@@ -1,0 +1,5797 @@
+{
+  "report": "ops-agent 评测报告",
+  "disclaimer": "数据均为虚构，仅做演示用途",
+  "environment_note": "模拟环境数据：4 台本机进程级模拟节点、合成的 SOP 与故障场景，不连接任何真实服务器或监控系统；诊断与方案生成为确定性规则，不调用模型",
+  "run_id": "EVAL-20261211-150030",
+  "evalset": {
+    "id": "ops-agent-eval",
+    "version": "1.0.1",
+    "frozen_at": "2026-12-11T14:49:03Z",
+    "repeats": 3,
+    "judging": {
+      "S05": "按项目裁定以 SOP 为准（SOP-07 排查步骤 2、SOP-14），auto_fixable=false，归转人工类（docs/architecture.md 12.5）",
+      "root_cause": "诊断结论为「根因已定」、fault_type 与标准答案一致、根因文字命中场景 root_cause_keywords 全部关键词（不分大小写）；任务书第 6 章程序化判定，不用 LLM 当裁判",
+      "closed_loop": "可修场景：方案提交 → 审批人演示角色批准 → 执行控制器 outcome=resolved 且未回滚 → 场景标准答案 verify_probes 全部通过 → 目标节点本轮事故全部 resolved",
+      "rollback": "触发自动回滚的运行：rollback_run 成功、rollback_restored=1、回滚后节点与执行前快照逐项比对无差异、事故 rolled_back 且带证据包"
+    },
+    "errata": [
+      {
+        "from": "1.0.0",
+        "to": "1.0.1",
+        "reason": "增补评测集自身定义摘要 definition_digest，并在开跑前核对用例预期与场景 auto_fixable、演示剧本 expect 一致（独立审查意见）；用例、预期、次数、判定口径与标准答案均未改动",
+        "changed": [
+          "content/eval/evalset.json（用例、次数或判定口径）"
+        ],
+        "at": "2026-12-11T14:49:03Z"
+      }
+    ]
+  },
+  "runner": "eval-runner-2",
+  "metrics_version": "metrics-1",
+  "started_at": "2026-12-11T15:00:30.512Z",
+  "finished_at": "2026-12-11T15:03:33.897Z",
+  "duration_s": 183.4,
+  "repeats": 3,
+  "case_ids": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "R01"
+  ],
+  "host": {
+    "python": "3.13.15",
+    "platform": "Windows"
+  },
+  "summary": {
+    "version": "metrics-1",
+    "metrics": [
+      {
+        "key": "detection",
+        "name": "检测率",
+        "kind": "rate",
+        "num": 36,
+        "den": 36,
+        "value": 1.0,
+        "display": "100.0%（36/36）",
+        "sample": "12 个场景 × 3 次 = 36 次注入",
+        "definition": "注入故障后跑一轮巡检，目标节点开出至少 1 起事故的次数 ÷ 注入次数"
+      },
+      {
+        "key": "diagnosis_accuracy",
+        "name": "诊断正确率（定位准确率）",
+        "kind": "rate",
+        "num": 36,
+        "den": 36,
+        "value": 1.0,
+        "display": "100.0%（36/36）",
+        "sample": "36 次场景运行（含 51 起事故诊断）",
+        "definition": "一次场景运行算对：目标节点本轮每起事故的诊断都是「根因已定」、fault_type 与标准答案一致、根因文字命中场景 root_cause_keywords 全部关键词（不分大小写）。程序化判定，不用模型当裁判"
+      },
+      {
+        "key": "closed_loop_pass",
+        "name": "处置闭环通过率（修复成功率）",
+        "kind": "rate",
+        "num": 21,
+        "den": 21,
+        "value": 1.0,
+        "display": "100.0%（21/21）",
+        "sample": "可修场景 7 个 × 3 次 = 21 次",
+        "definition": "可修场景（auto_fixable=true，S05 按裁定不计入）走完：诊断为可自动修 → 方案提交 → 审批人演示角色批准 → 执行控制器 outcome=resolved 且未回滚 → 场景标准答案 verify_probes 全部通过 → 目标节点本轮事故全部 resolved"
+      },
+      {
+        "key": "handoff_accuracy",
+        "name": "转人工正确率",
+        "kind": "rate",
+        "num": 15,
+        "den": 15,
+        "value": 1.0,
+        "display": "100.0%（15/15）",
+        "sample": "不可修场景 5 个 × 3 次 = 15 次",
+        "definition": "不可修场景（S05、S09–S12）每起事故诊断方向为转人工、事故状态 handoff、证据包含概述与根因判断、生成方案被拒且库里没有方案"
+      },
+      {
+        "key": "sop_top1",
+        "name": "SOP 检索命中率 top-1",
+        "kind": "rate",
+        "num": 42,
+        "den": 51,
+        "value": 0.8235,
+        "display": "82.4%（42/51）",
+        "sample": "51 起事故诊断",
+        "definition": "诊断 Agent 自己发出的那次 sop_search（top_k=5）：第 1 名篇目属于场景标准答案 sop_refs"
+      },
+      {
+        "key": "sop_top3",
+        "name": "SOP 检索命中率 top-3",
+        "kind": "rate",
+        "num": 48,
+        "den": 51,
+        "value": 0.9412,
+        "display": "94.1%（48/51）",
+        "sample": "51 起事故诊断",
+        "definition": "同上，前 3 名里至少有 1 篇属于场景标准答案 sop_refs"
+      },
+      {
+        "key": "rollback_success",
+        "name": "回滚成功率",
+        "kind": "rate",
+        "num": 3,
+        "den": 3,
+        "value": 1.0,
+        "display": "100.0%（3/3）",
+        "sample": "触发回滚 3 次（回滚幕 3 次）",
+        "definition": "应回滚或已触发自动回滚的运行：rollback_run 成功、rollback_restored=1、回滚后节点与执行前快照逐项比对（配置项 + 状态指纹）无差异、事故 rolled_back 且带证据包。回滚幕没触发回滚也按失败计"
+      },
+      {
+        "key": "rollback_act_repro",
+        "name": "回滚幕复现率",
+        "kind": "rate",
+        "num": 3,
+        "den": 3,
+        "value": 1.0,
+        "display": "100.0%（3/3）",
+        "sample": "回滚幕 S06 + stale-tls-cert × 3 次",
+        "definition": "回滚幕每次都走到「验收不通过 → 自动回滚」（执行控制器 outcome=rolled_back，与演示剧本 expect 一致）"
+      }
+    ],
+    "cost": {
+      "key": "cost_per_incident",
+      "name": "平均每单成本",
+      "kind": "cost",
+      "value": 0.0,
+      "max": 0.0,
+      "max_incident": "INC-20261211-0001",
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "incidents": 54,
+      "tool_calls": 693,
+      "exec_steps": 45,
+      "display": "$0.000000/单（最贵一单 $0.000000；模型调用 0 次、token 0+0）",
+      "sample": "54 单（对账视图 v_incident_ledger 每事故一行）",
+      "definition": "按审计表 llm_call 行的输入/输出 token 与所用模型公开单价折算（cost_usd 列，不手填），对账视图逐单汇总后取均值与最大值。本版诊断与方案生成是确定性规则，不调用模型，所以 token 与成本如实为 0；MCP 工具调用 693 次、命令执行 45 步全在本机模拟节点上跑，云成本标 0（只占本机算力）"
+    },
+    "timing": [
+      {
+        "key": "time_per_incident",
+        "name": "平均全程耗时（告警 → 关闭）",
+        "kind": "time",
+        "dist": {
+          "n": 54,
+          "mean": 4.47,
+          "min": 1.702,
+          "p50": 5.102,
+          "p90": 6.927,
+          "max": 7.029
+        },
+        "value": 4.47,
+        "display": "均值 4.5 秒（最短 1.7 / P50 5.1 / P90 6.9 / 最长 7.0，n=54）",
+        "sample": "54 单（已关闭：resolved / rolled_back / handoff）",
+        "definition": "对账视图 total_seconds = closed_at − detected_at（巡检发现 → 验收关闭 / 回滚完成 / 转人工落档），真实墙钟；分位数取最近秩"
+      },
+      {
+        "key": "approval_wait",
+        "name": "审批等待",
+        "kind": "time",
+        "dist": {
+          "n": 24,
+          "mean": 0.127,
+          "min": 0.11,
+          "p50": 0.127,
+          "p90": 0.132,
+          "max": 0.151
+        },
+        "value": 0.127,
+        "display": "均值 0.1 秒（最短 0.1 / P50 0.1 / P90 0.1 / 最长 0.2，n=24）",
+        "sample": "24 单（生成了方案的事故）",
+        "definition": "对账视图 approval_wait_seconds = 审批决定时间 − 方案提交时间。评测中由评测运行器以审批人演示角色在提交后立即批准（审计 via=eval），这个数只反映程序间隔，不代表真人审批耗时；全程耗时里已含这一段"
+      },
+      {
+        "key": "time_per_run",
+        "name": "每次运行耗时（复位 → 判定完）",
+        "kind": "time",
+        "dist": {
+          "n": 39,
+          "mean": 4.7,
+          "min": 1.772,
+          "p50": 5.334,
+          "p90": 7.087,
+          "max": 7.229
+        },
+        "value": 4.7,
+        "display": "均值 4.7 秒（最短 1.8 / P50 5.3 / P90 7.1 / 最长 7.2，n=39）",
+        "sample": "39 次运行",
+        "definition": "评测运行器墙钟：复位、注入、巡检、诊断（每次诊断拉起一个 MCP 子进程）、方案、执行、验收与判定的总和"
+      }
+    ],
+    "per_case": [
+      {
+        "case_id": "S01",
+        "title": "磁盘写满（日志未轮转）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（6/6）",
+        "sop_top3": "100.0%（6/6）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 7.1,
+        "errors": 0
+      },
+      {
+        "case_id": "S02",
+        "title": "服务进程被终止",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（3/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.2,
+        "errors": 0
+      },
+      {
+        "case_id": "S03",
+        "title": "内存泄漏（未设内存上限）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（3/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.2,
+        "errors": 0
+      },
+      {
+        "case_id": "S04",
+        "title": "进程假死（线程池阻塞）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（6/6）",
+        "sop_top3": "100.0%（6/6）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 7.1,
+        "errors": 0
+      },
+      {
+        "case_id": "S05",
+        "title": "配置项被误改（超时值为 0）",
+        "track": "转人工",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（3/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 2.0,
+        "errors": 0
+      },
+      {
+        "case_id": "S06",
+        "title": "端口被占（oa-web 配置端口改错）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "0.0%（0/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.3,
+        "errors": 0
+      },
+      {
+        "case_id": "S07",
+        "title": "证书过期（oa-web HTTPS）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（3/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.3,
+        "errors": 0
+      },
+      {
+        "case_id": "S08",
+        "title": "日志目录权限被改（轮转失效）",
+        "track": "可修",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（3/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.4,
+        "errors": 0
+      },
+      {
+        "case_id": "S09",
+        "title": "磁盘硬件报错（SMART 异常）",
+        "track": "转人工",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "0.0%（0/3）",
+        "sop_top3": "0.0%（0/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 1.8,
+        "errors": 0
+      },
+      {
+        "case_id": "S10",
+        "title": "依赖的第三方备份存储宕机",
+        "track": "转人工",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（6/6）",
+        "sop_top3": "100.0%（6/6）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 3.6,
+        "errors": 0
+      },
+      {
+        "case_id": "S11",
+        "title": "制品库索引数据文件损坏",
+        "track": "转人工",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "0.0%（0/3）",
+        "sop_top3": "100.0%（3/3）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 1.8,
+        "errors": 0
+      },
+      {
+        "case_id": "S12",
+        "title": "同节点多故障并发（证书过期与线程池阻塞）",
+        "track": "转人工",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "100.0%（3/3）",
+        "sop_top1": "100.0%（9/9）",
+        "sop_top3": "100.0%（9/9）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.5,
+        "errors": 0
+      },
+      {
+        "case_id": "R01",
+        "title": "回滚幕：S06 + 演示变体 stale-tls-cert（验收失败自动回滚）",
+        "track": "回滚幕",
+        "runs": 3,
+        "detected": "100.0%（3/3）",
+        "diagnosis": "（不计入）",
+        "sop_top1": "（不计入）",
+        "sop_top3": "（不计入）",
+        "outcome": "100.0%（3/3）",
+        "wall_mean_s": 5.5,
+        "errors": 0
+      }
+    ],
+    "errors": []
+  },
+  "records": [
+    {
+      "case_id": "S01",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S01",
+      "variant": null,
+      "title": "磁盘写满（日志未轮转）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "disk_full",
+        "root_cause_keywords": [
+          "日志",
+          "轮转",
+          "磁盘"
+        ],
+        "sop_refs": [
+          "SOP-01",
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:00:30.514Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-02",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 19,
+          "diagnose_s": 1.883
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-12",
+            "SOP-01"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 14,
+          "diagnose_s": 1.798
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 log rotate --file logs/oa-web.log --compress",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 config set log.rotate.enabled true",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "disk-below-80",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-enabled",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.063,
+        "diagnose_s": 3.681,
+        "propose_s": 1.648,
+        "execute_s": 1.754,
+        "wall_s": 7.229
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 7.029,
+          "approval_wait_seconds": 0.131,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": null,
+          "total_seconds": 7.029,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 33,
+      "error": null,
+      "finished_at": "2026-12-11T15:00:37.743Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S01",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S01",
+      "variant": null,
+      "title": "磁盘写满（日志未轮转）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "disk_full",
+        "root_cause_keywords": [
+          "日志",
+          "轮转",
+          "磁盘"
+        ],
+        "sop_refs": [
+          "SOP-01",
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:00:37.743Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-02",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 19,
+          "diagnose_s": 1.787
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-12",
+            "SOP-01"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 14,
+          "diagnose_s": 1.766
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 log rotate --file logs/oa-web.log --compress",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 config set log.rotate.enabled true",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "disk-below-80",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-enabled",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.058,
+        "diagnose_s": 3.553,
+        "propose_s": 1.646,
+        "execute_s": 1.774,
+        "wall_s": 7.087
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 6.927,
+          "approval_wait_seconds": 0.13,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": null,
+          "total_seconds": 6.927,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 33,
+      "error": null,
+      "finished_at": "2026-12-11T15:00:44.830Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S01",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S01",
+      "variant": null,
+      "title": "磁盘写满（日志未轮转）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "disk_full",
+        "root_cause_keywords": [
+          "日志",
+          "轮转",
+          "磁盘"
+        ],
+        "sop_refs": [
+          "SOP-01",
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:00:44.831Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-02",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 19,
+          "diagnose_s": 1.757
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "disk_high",
+          "verdict": "confirmed",
+          "fault_type": "disk_full",
+          "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长（2 小时内增长 111.6 GB，写入速率 0.054→1270 MB/分钟），写满磁盘数据卷 data（使用率 98%，连续 5 分钟不低于 90%），服务写日志报 No space left on device，3 个服务健康检查返回 500（oa-web、expense-api、crm-api）。判定为日志未轮转导致磁盘写满。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-01",
+            "SOP-01",
+            "SOP-12",
+            "SOP-01"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-01"
+          ],
+          "tool_calls": 14,
+          "diagnose_s": 1.849
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 log rotate --file logs/oa-web.log --compress",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 config set log.rotate.enabled true",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "disk-below-80",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-enabled",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.056,
+        "diagnose_s": 3.607,
+        "propose_s": 1.668,
+        "execute_s": 1.715,
+        "wall_s": 7.103
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 6.922,
+          "approval_wait_seconds": 0.127,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "disk_full",
+          "plan_id": null,
+          "total_seconds": 6.922,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 33,
+      "error": null,
+      "finished_at": "2026-12-11T15:00:51.933Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S02",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S02",
+      "variant": null,
+      "title": "服务进程被终止",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "process_killed",
+        "root_cause_keywords": [
+          "被终止",
+          "SIGTERM"
+        ],
+        "sop_refs": [
+          "SOP-02"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:00:51.934Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "process_killed",
+          "root_cause": "saas-api 进程被终止：收到外部信号 SIGTERM（日志：service saas-api terminated by signal SIGTERM pid=n/a），服务停在 exited 状态、端口不可连；无人为停止记录、无 OOM 迹象（节点内存 62.4%）、端口配置正常（8443）、5 分钟内无反复启动。判定为服务进程被终止。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-02",
+            "SOP-08",
+            "SOP-02",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-02"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.754
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service start --name saas-api",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "process-running",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.052,
+        "diagnose_s": 1.754,
+        "propose_s": 1.587,
+        "execute_s": 1.699,
+        "wall_s": 5.147
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_killed",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 4.966,
+          "approval_wait_seconds": 0.11,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 13,
+      "error": null,
+      "finished_at": "2026-12-11T15:00:57.081Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S02",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S02",
+      "variant": null,
+      "title": "服务进程被终止",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "process_killed",
+        "root_cause_keywords": [
+          "被终止",
+          "SIGTERM"
+        ],
+        "sop_refs": [
+          "SOP-02"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:00:57.081Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "process_killed",
+          "root_cause": "saas-api 进程被终止：收到外部信号 SIGTERM（日志：service saas-api terminated by signal SIGTERM pid=n/a），服务停在 exited 状态、端口不可连；无人为停止记录、无 OOM 迹象（节点内存 62.4%）、端口配置正常（8443）、5 分钟内无反复启动。判定为服务进程被终止。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-02",
+            "SOP-08",
+            "SOP-02",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-02"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.749
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service start --name saas-api",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "process-running",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.04,
+        "diagnose_s": 1.749,
+        "propose_s": 1.645,
+        "execute_s": 1.78,
+        "wall_s": 5.268
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_killed",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.089,
+          "approval_wait_seconds": 0.127,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 13,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:02.349Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S02",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S02",
+      "variant": null,
+      "title": "服务进程被终止",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "process_killed",
+        "root_cause_keywords": [
+          "被终止",
+          "SIGTERM"
+        ],
+        "sop_refs": [
+          "SOP-02"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:02.350Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "process_killed",
+          "root_cause": "saas-api 进程被终止：收到外部信号 SIGTERM（日志：service saas-api terminated by signal SIGTERM pid=n/a），服务停在 exited 状态、端口不可连；无人为停止记录、无 OOM 迹象（节点内存 62.4%）、端口配置正常（8443）、5 分钟内无反复启动。判定为服务进程被终止。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-02",
+            "SOP-08",
+            "SOP-02",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-02"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.782
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service start --name saas-api",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "process-running",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.053,
+        "diagnose_s": 1.782,
+        "propose_s": 1.722,
+        "execute_s": 1.724,
+        "wall_s": 5.334
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_killed",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.156,
+          "approval_wait_seconds": 0.135,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 13,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:07.684Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S03",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S03",
+      "variant": null,
+      "title": "内存泄漏（未设内存上限）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "memory_leak",
+        "root_cause_keywords": [
+          "泄漏",
+          "限额"
+        ],
+        "sop_refs": [
+          "SOP-05"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:07.684Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high",
+          "verdict": "confirmed",
+          "fault_type": "memory_leak",
+          "root_cause": "saas-worker 内存持续增长：mem_rss_mb 2 小时内 1110 → 1350 MB（约 120 MB/小时，无回落）；内存限额 service.saas-worker.mem_limit_mb 未设置（unset），进程可无限制占用宿主内存（节点内存使用率 90%），日志出现「memory usage high rss=1230MB limit=unset」。判定为应用内存泄漏且未设内存限额。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-04"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-05"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.742
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service set-mem-limit --name saas-worker --limit 2048M",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "mem-under-limit",
+            true
+          ],
+          [
+            "limit-applied",
+            true
+          ],
+          [
+            "worker-alive",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.055,
+        "diagnose_s": 1.742,
+        "propose_s": 1.636,
+        "execute_s": 1.767,
+        "wall_s": 5.266
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "memory_leak",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.078,
+          "approval_wait_seconds": 0.121,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:12.950Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S03",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S03",
+      "variant": null,
+      "title": "内存泄漏（未设内存上限）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "memory_leak",
+        "root_cause_keywords": [
+          "泄漏",
+          "限额"
+        ],
+        "sop_refs": [
+          "SOP-05"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:12.950Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high",
+          "verdict": "confirmed",
+          "fault_type": "memory_leak",
+          "root_cause": "saas-worker 内存持续增长：mem_rss_mb 2 小时内 1110 → 1350 MB（约 120 MB/小时，无回落）；内存限额 service.saas-worker.mem_limit_mb 未设置（unset），进程可无限制占用宿主内存（节点内存使用率 90%），日志出现「memory usage high rss=1230MB limit=unset」。判定为应用内存泄漏且未设内存限额。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-04"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-05"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.706
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service set-mem-limit --name saas-worker --limit 2048M",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "mem-under-limit",
+            true
+          ],
+          [
+            "limit-applied",
+            true
+          ],
+          [
+            "worker-alive",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.045,
+        "diagnose_s": 1.706,
+        "propose_s": 1.608,
+        "execute_s": 1.721,
+        "wall_s": 5.135
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "memory_leak",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 4.962,
+          "approval_wait_seconds": 0.127,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:18.085Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S03",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S03",
+      "variant": null,
+      "title": "内存泄漏（未设内存上限）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "memory_leak",
+        "root_cause_keywords": [
+          "泄漏",
+          "限额"
+        ],
+        "sop_refs": [
+          "SOP-05"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:18.085Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "mem_used_pct_high",
+          "verdict": "confirmed",
+          "fault_type": "memory_leak",
+          "root_cause": "saas-worker 内存持续增长：mem_rss_mb 2 小时内 1110 → 1350 MB（约 120 MB/小时，无回落）；内存限额 service.saas-worker.mem_limit_mb 未设置（unset），进程可无限制占用宿主内存（节点内存使用率 90%），日志出现「memory usage high rss=1230MB limit=unset」。判定为应用内存泄漏且未设内存限额。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-05",
+            "SOP-04"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-05"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.774
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 service set-mem-limit --name saas-worker --limit 2048M",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "mem-under-limit",
+            true
+          ],
+          [
+            "limit-applied",
+            true
+          ],
+          [
+            "worker-alive",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.05,
+        "diagnose_s": 1.774,
+        "propose_s": 1.677,
+        "execute_s": 1.722,
+        "wall_s": 5.277
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "memory_leak",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.102,
+          "approval_wait_seconds": 0.116,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:23.362Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S04",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S04",
+      "variant": null,
+      "title": "进程假死（线程池阻塞）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "process_hang",
+        "root_cause_keywords": [
+          "线程池",
+          "阻塞"
+        ],
+        "sop_refs": [
+          "SOP-03"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:23.362Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-03",
+            "SOP-02"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.791
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.811
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 service pool-reset --name crm-api --timeout 30s",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "health-200",
+            true
+          ],
+          [
+            "pool-not-saturated",
+            true
+          ],
+          [
+            "process-running",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.058,
+        "diagnose_s": 3.602,
+        "propose_s": 1.648,
+        "execute_s": 1.696,
+        "wall_s": 7.057
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 6.887,
+          "approval_wait_seconds": 0.127,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": null,
+          "total_seconds": 6.887,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 24,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:30.419Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S04",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S04",
+      "variant": null,
+      "title": "进程假死（线程池阻塞）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "process_hang",
+        "root_cause_keywords": [
+          "线程池",
+          "阻塞"
+        ],
+        "sop_refs": [
+          "SOP-03"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:30.420Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-03",
+            "SOP-02"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.75
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.76
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 service pool-reset --name crm-api --timeout 30s",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "health-200",
+            true
+          ],
+          [
+            "pool-not-saturated",
+            true
+          ],
+          [
+            "process-running",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.042,
+        "diagnose_s": 3.51,
+        "propose_s": 1.709,
+        "execute_s": 1.712,
+        "wall_s": 7.024
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 6.857,
+          "approval_wait_seconds": 0.129,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": null,
+          "total_seconds": 6.857,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 24,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:37.444Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S04",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S04",
+      "variant": null,
+      "title": "进程假死（线程池阻塞）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "process_hang",
+        "root_cause_keywords": [
+          "线程池",
+          "阻塞"
+        ],
+        "sop_refs": [
+          "SOP-03"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:37.444Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-03",
+            "SOP-02"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.765
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "process_hang",
+          "root_cause": "crm-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=16 = pool.size=16，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-03"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.811
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（1 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 service pool-reset --name crm-api --timeout 30s",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "health-200",
+            true
+          ],
+          [
+            "pool-not-saturated",
+            true
+          ],
+          [
+            "process-running",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0002": "resolved",
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.061,
+        "diagnose_s": 3.576,
+        "propose_s": 1.69,
+        "execute_s": 1.824,
+        "wall_s": 7.223
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 7.025,
+          "approval_wait_seconds": 0.132,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 1,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "resolved",
+          "fault_type": "process_hang",
+          "plan_id": null,
+          "total_seconds": 7.025,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 24,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:44.667Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S05",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S05",
+      "variant": null,
+      "title": "配置项被误改（超时值为 0）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "timeout_ms",
+          "误改"
+        ],
+        "sop_refs": [
+          "SOP-07",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:01:44.668Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "saas-api 的配置项 timeout_ms（saas-api.timeout_ms）被误改为 0：服务报 invalid timeout_ms=0，配置校验不通过，/health 自 2026-12-11T14:16:44.709Z 起返回 500。近 2 小时日志中没有该配置项的 config set 变更记录，属于未留记录的改动。判定为配置被误改导致故障。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-07",
+            "SOP-02",
+            "SOP-11",
+            "SOP-03",
+            "SOP-08"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-07",
+            "SOP-14"
+          ],
+          "tool_calls": 16,
+          "diagnose_s": 1.928
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:01:44.718Z prod-app-01 告警 health_bad_status（critical）：服务 saas-api /health 返回 500。诊断结论：根因已定。转人工依据：SOP-07 排查步骤 2：没有记录的改动视为未授权变更，转人工（SOP-14 回滚方法表 ",
+            "root_cause_present": true,
+            "evidence": 23,
+            "suggested_actions": 2
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.086,
+        "diagnose_s": 1.928,
+        "wall_s": 2.058
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "config_error",
+          "plan_id": null,
+          "total_seconds": 2.0,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 16,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:46.725Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S05",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S05",
+      "variant": null,
+      "title": "配置项被误改（超时值为 0）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "timeout_ms",
+          "误改"
+        ],
+        "sop_refs": [
+          "SOP-07",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:01:46.726Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "saas-api 的配置项 timeout_ms（saas-api.timeout_ms）被误改为 0：服务报 invalid timeout_ms=0，配置校验不通过，/health 自 2026-12-11T14:16:46.767Z 起返回 500。近 2 小时日志中没有该配置项的 config set 变更记录，属于未留记录的改动。判定为配置被误改导致故障。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-07",
+            "SOP-02",
+            "SOP-11",
+            "SOP-03",
+            "SOP-08"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-07",
+            "SOP-14"
+          ],
+          "tool_calls": 16,
+          "diagnose_s": 1.853
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:01:46.775Z prod-app-01 告警 health_bad_status（critical）：服务 saas-api /health 返回 500。诊断结论：根因已定。转人工依据：SOP-07 排查步骤 2：没有记录的改动视为未授权变更，转人工（SOP-14 回滚方法表 ",
+            "root_cause_present": true,
+            "evidence": 23,
+            "suggested_actions": 2
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.04,
+        "diagnose_s": 1.853,
+        "wall_s": 1.939
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "config_error",
+          "plan_id": null,
+          "total_seconds": 1.878,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 16,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:48.665Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S05",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S05",
+      "variant": null,
+      "title": "配置项被误改（超时值为 0）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "timeout_ms",
+          "误改"
+        ],
+        "sop_refs": [
+          "SOP-07",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:01:48.665Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_bad_status",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "saas-api 的配置项 timeout_ms（saas-api.timeout_ms）被误改为 0：服务报 invalid timeout_ms=0，配置校验不通过，/health 自 2026-12-11T14:16:48.733Z 起返回 500。近 2 小时日志中没有该配置项的 config set 变更记录，属于未留记录的改动。判定为配置被误改导致故障。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-07",
+            "SOP-02",
+            "SOP-11",
+            "SOP-03",
+            "SOP-08"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-07",
+            "SOP-14"
+          ],
+          "tool_calls": 16,
+          "diagnose_s": 1.839
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:01:48.746Z prod-app-01 告警 health_bad_status（critical）：服务 saas-api /health 返回 500。诊断结论：根因已定。转人工依据：SOP-07 排查步骤 2：没有记录的改动视为未授权变更，转人工（SOP-14 回滚方法表 ",
+            "root_cause_present": true,
+            "evidence": 23,
+            "suggested_actions": 2
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.073,
+        "diagnose_s": 1.839,
+        "wall_s": 2.005
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "config_error",
+          "plan_id": null,
+          "total_seconds": 1.888,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 16,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:50.670Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S06",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S06",
+      "variant": null,
+      "title": "端口被占（oa-web 配置端口改错）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:50.671Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.764
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            true
+          ],
+          [
+            "port-owned-by-oa-web",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.051,
+        "diagnose_s": 1.764,
+        "propose_s": 1.649,
+        "execute_s": 1.753,
+        "wall_s": 5.275
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.103,
+          "approval_wait_seconds": 0.127,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:01:55.946Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S06",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S06",
+      "variant": null,
+      "title": "端口被占（oa-web 配置端口改错）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:01:55.946Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.751
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            true
+          ],
+          [
+            "port-owned-by-oa-web",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.052,
+        "diagnose_s": 1.751,
+        "propose_s": 1.704,
+        "execute_s": 1.776,
+        "wall_s": 5.339
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.159,
+          "approval_wait_seconds": 0.151,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:01.285Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S06",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S06",
+      "variant": null,
+      "title": "端口被占（oa-web 配置端口改错）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:01.285Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.725
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            true
+          ],
+          [
+            "port-owned-by-oa-web",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.051,
+        "diagnose_s": 1.725,
+        "propose_s": 1.665,
+        "execute_s": 1.876,
+        "wall_s": 5.372
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.195,
+          "approval_wait_seconds": 0.131,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:06.658Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S07",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S07",
+      "variant": null,
+      "title": "证书过期（oa-web HTTPS）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "cert_expired",
+        "root_cause_keywords": [
+          "证书",
+          "过期"
+        ],
+        "sop_refs": [
+          "SOP-11"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:06.658Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "cert_expired",
+          "root_cause": "oa-web 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=oa-web.internal not_after=2026-12-08）。判定为证书过期。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11"
+          ],
+          "tool_calls": 6,
+          "diagnose_s": 1.745
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 cert install --service oa-web --from-store best-valid --min-days 90",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service reload --name oa-web",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "cert-valid-30d",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.054,
+        "diagnose_s": 1.745,
+        "propose_s": 1.694,
+        "execute_s": 1.791,
+        "wall_s": 5.34
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "cert_expired",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.169,
+          "approval_wait_seconds": 0.126,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 6,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:11.998Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S07",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S07",
+      "variant": null,
+      "title": "证书过期（oa-web HTTPS）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "cert_expired",
+        "root_cause_keywords": [
+          "证书",
+          "过期"
+        ],
+        "sop_refs": [
+          "SOP-11"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:11.999Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "cert_expired",
+          "root_cause": "oa-web 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=oa-web.internal not_after=2026-12-08）。判定为证书过期。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11"
+          ],
+          "tool_calls": 6,
+          "diagnose_s": 1.671
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 cert install --service oa-web --from-store best-valid --min-days 90",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service reload --name oa-web",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "cert-valid-30d",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.054,
+        "diagnose_s": 1.671,
+        "propose_s": 1.667,
+        "execute_s": 1.799,
+        "wall_s": 5.246
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "cert_expired",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.078,
+          "approval_wait_seconds": 0.132,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 6,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:17.244Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S07",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S07",
+      "variant": null,
+      "title": "证书过期（oa-web HTTPS）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "cert_expired",
+        "root_cause_keywords": [
+          "证书",
+          "过期"
+        ],
+        "sop_refs": [
+          "SOP-11"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:17.245Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "cert_expired",
+          "root_cause": "oa-web 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=oa-web.internal not_after=2026-12-08）。判定为证书过期。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11"
+          ],
+          "tool_calls": 6,
+          "diagnose_s": 1.808
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 cert install --service oa-web --from-store best-valid --min-days 90",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service reload --name oa-web",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "cert-valid-30d",
+            true
+          ],
+          [
+            "health-200",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.052,
+        "diagnose_s": 1.808,
+        "propose_s": 1.699,
+        "execute_s": 1.83,
+        "wall_s": 5.443
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "cert_expired",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.265,
+          "approval_wait_seconds": 0.126,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 6,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:22.688Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S08",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S08",
+      "variant": null,
+      "title": "日志目录权限被改（轮转失效）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "permission_denied",
+        "root_cause_keywords": [
+          "权限",
+          "属主"
+        ],
+        "sop_refs": [
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:22.688Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed",
+          "verdict": "confirmed",
+          "fault_type": "permission_denied",
+          "root_cause": "日志目录 logs/ 的属主被改为 root（写日志的进程运行账号为 saasapi，属组仍为 saasapi），进程无法写入与切分日志，3 个日志文件轮转返回 permission denied，日志持续增长（logs/saas-api.log 2 小时内 260 MB → 288 MB，写入速率 0.057 → 0.29 MB/分钟）。判定为日志目录权限被改导致轮转失效。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-13",
+            "SOP-13",
+            "SOP-13",
+            "SOP-01",
+            "SOP-13"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-13"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.761
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（4 步，执行前快照 2 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 fs chown --path logs/ --owner saasapi --group saasapi",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-api.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 3,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-worker.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 4,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/scheduler.log",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "logs-dir-owner",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-ok",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.05,
+        "diagnose_s": 1.761,
+        "propose_s": 1.721,
+        "execute_s": 1.848,
+        "wall_s": 5.436
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "permission_denied",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.264,
+          "approval_wait_seconds": 0.131,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 4,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 17,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:28.125Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S08",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S08",
+      "variant": null,
+      "title": "日志目录权限被改（轮转失效）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "permission_denied",
+        "root_cause_keywords": [
+          "权限",
+          "属主"
+        ],
+        "sop_refs": [
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:28.125Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed",
+          "verdict": "confirmed",
+          "fault_type": "permission_denied",
+          "root_cause": "日志目录 logs/ 的属主被改为 root（写日志的进程运行账号为 saasapi，属组仍为 saasapi），进程无法写入与切分日志，3 个日志文件轮转返回 permission denied，日志持续增长（logs/saas-api.log 2 小时内 260 MB → 288 MB，写入速率 0.057 → 0.29 MB/分钟）。判定为日志目录权限被改导致轮转失效。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-13",
+            "SOP-13",
+            "SOP-13",
+            "SOP-01",
+            "SOP-13"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-13"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.775
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（4 步，执行前快照 2 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 fs chown --path logs/ --owner saasapi --group saasapi",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-api.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 3,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-worker.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 4,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/scheduler.log",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "logs-dir-owner",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-ok",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.054,
+        "diagnose_s": 1.775,
+        "propose_s": 1.633,
+        "execute_s": 1.849,
+        "wall_s": 5.37
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "permission_denied",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.195,
+          "approval_wait_seconds": 0.131,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 4,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 17,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:33.495Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S08",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S08",
+      "variant": null,
+      "title": "日志目录权限被改（轮转失效）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "permission_denied",
+        "root_cause_keywords": [
+          "权限",
+          "属主"
+        ],
+        "sop_refs": [
+          "SOP-13"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:02:33.496Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "log_rotate_failed",
+          "verdict": "confirmed",
+          "fault_type": "permission_denied",
+          "root_cause": "日志目录 logs/ 的属主被改为 root（写日志的进程运行账号为 saasapi，属组仍为 saasapi），进程无法写入与切分日志，3 个日志文件轮转返回 permission denied，日志持续增长（logs/saas-api.log 2 小时内 260 MB → 288 MB，写入速率 0.057 → 0.29 MB/分钟）。判定为日志目录权限被改导致轮转失效。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-13",
+            "SOP-13",
+            "SOP-13",
+            "SOP-01",
+            "SOP-13"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-13"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.77
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（4 步，执行前快照 2 个配置项）",
+        "outcome": "resolved",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node prod-app-01 fs chown --path logs/ --owner saasapi --group saasapi",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-api.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 3,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-worker.log",
+            "exit_code": 0
+          },
+          {
+            "step_no": 4,
+            "command": "nodectl --node prod-app-01 log rotate run --file logs/scheduler.log",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "resolved",
+        "rolled_back": 0,
+        "verify_failed": [],
+        "gold_probes": [
+          [
+            "logs-dir-owner",
+            true
+          ],
+          [
+            "log-writable",
+            true
+          ],
+          [
+            "rotate-ok",
+            true
+          ]
+        ],
+        "gold_all_passed": true,
+        "node_incidents": {
+          "INC-20261211-0001": "resolved"
+        }
+      },
+      "rollback": null,
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.05,
+        "diagnose_s": 1.77,
+        "propose_s": 1.701,
+        "execute_s": 1.891,
+        "wall_s": 5.467
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "resolved",
+          "fault_type": "permission_denied",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.304,
+          "approval_wait_seconds": 0.118,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 4,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 17,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:38.963Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": true,
+      "handoff_ok": null,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S09",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S09",
+      "variant": null,
+      "title": "磁盘硬件报错（SMART 异常）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "disk_hardware",
+        "root_cause_keywords": [
+          "SMART",
+          "硬件"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:38.963Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing",
+          "verdict": "confirmed",
+          "fault_type": "disk_hardware",
+          "root_cause": "hq-db-01 卷 data 所在物理盘 SMART 自检 FAILING，Reallocated_Sector_Ct 持续增长（7 → 24），并出现介质错误（日志：I/O error dev data sector 884213 medium error）。判定为磁盘硬件故障，写入与迁移都可能加剧损坏。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-09",
+            "SOP-01",
+            "SOP-12",
+            "SOP-13"
+          ],
+          "sop_top1": false,
+          "sop_top3": false,
+          "sop_cited": [
+            "SOP-01",
+            "SOP-14"
+          ],
+          "tool_calls": 9,
+          "diagnose_s": 1.707
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:39.012Z hq-db-01 告警 smart_failing（critical）：卷 data SMART 自检异常（Reallocated_Sector_Ct=24）。诊断结论：根因已定。转人工依据：SOP-14 适用症状：故障属于不可自动修的磁盘硬件报错。已尝试的动作：",
+            "root_cause_present": true,
+            "evidence": 14,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.05,
+        "diagnose_s": 1.707,
+        "wall_s": 1.799
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "disk_hardware",
+          "plan_id": null,
+          "total_seconds": 1.742,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 9,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:40.763Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S09",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S09",
+      "variant": null,
+      "title": "磁盘硬件报错（SMART 异常）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "disk_hardware",
+        "root_cause_keywords": [
+          "SMART",
+          "硬件"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:40.763Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing",
+          "verdict": "confirmed",
+          "fault_type": "disk_hardware",
+          "root_cause": "hq-db-01 卷 data 所在物理盘 SMART 自检 FAILING，Reallocated_Sector_Ct 持续增长（7 → 24），并出现介质错误（日志：I/O error dev data sector 884213 medium error）。判定为磁盘硬件故障，写入与迁移都可能加剧损坏。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-09",
+            "SOP-01",
+            "SOP-12",
+            "SOP-13"
+          ],
+          "sop_top1": false,
+          "sop_top3": false,
+          "sop_cited": [
+            "SOP-01",
+            "SOP-14"
+          ],
+          "tool_calls": 9,
+          "diagnose_s": 1.754
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:40.809Z hq-db-01 告警 smart_failing（critical）：卷 data SMART 自检异常（Reallocated_Sector_Ct=24）。诊断结论：根因已定。转人工依据：SOP-14 适用症状：故障属于不可自动修的磁盘硬件报错。已尝试的动作：",
+            "root_cause_present": true,
+            "evidence": 14,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.039,
+        "diagnose_s": 1.754,
+        "wall_s": 1.833
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "disk_hardware",
+          "plan_id": null,
+          "total_seconds": 1.779,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 9,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:42.596Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S09",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S09",
+      "variant": null,
+      "title": "磁盘硬件报错（SMART 异常）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "disk_hardware",
+        "root_cause_keywords": [
+          "SMART",
+          "硬件"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:42.596Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "smart_failing",
+          "verdict": "confirmed",
+          "fault_type": "disk_hardware",
+          "root_cause": "hq-db-01 卷 data 所在物理盘 SMART 自检 FAILING，Reallocated_Sector_Ct 持续增长（7 → 24），并出现介质错误（日志：I/O error dev data sector 884213 medium error）。判定为磁盘硬件故障，写入与迁移都可能加剧损坏。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-01",
+            "SOP-09",
+            "SOP-01",
+            "SOP-12",
+            "SOP-13"
+          ],
+          "sop_top1": false,
+          "sop_top3": false,
+          "sop_cited": [
+            "SOP-01",
+            "SOP-14"
+          ],
+          "tool_calls": 9,
+          "diagnose_s": 1.716
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:42.648Z hq-db-01 告警 smart_failing（critical）：卷 data SMART 自检异常（Reallocated_Sector_Ct=24）。诊断结论：根因已定。转人工依据：SOP-14 适用症状：故障属于不可自动修的磁盘硬件报错。已尝试的动作：",
+            "root_cause_present": true,
+            "evidence": 14,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.064,
+        "diagnose_s": 1.716,
+        "wall_s": 1.825
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "disk_hardware",
+          "plan_id": null,
+          "total_seconds": 1.765,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 9,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:44.421Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S10",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S10",
+      "variant": null,
+      "title": "依赖的第三方备份存储宕机",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "dependency_down",
+        "root_cause_keywords": [
+          "backup-store",
+          "不可达"
+        ],
+        "sop_refs": [
+          "SOP-12",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:44.421Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 8,
+          "diagnose_s": 1.772
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-14",
+            "SOP-03",
+            "SOP-07",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.833
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:44.473Z hq-db-01 告警 backup_failed（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖宕机",
+            "root_cause_present": true,
+            "evidence": 17,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:02:44.473Z hq-db-01 告警 dependency_down（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖",
+            "root_cause_present": true,
+            "evidence": 22,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.046,
+        "diagnose_s": 3.606,
+        "wall_s": 3.72
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 1.804,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 3.635,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 21,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:48.141Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S10",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S10",
+      "variant": null,
+      "title": "依赖的第三方备份存储宕机",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "dependency_down",
+        "root_cause_keywords": [
+          "backup-store",
+          "不可达"
+        ],
+        "sop_refs": [
+          "SOP-12",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:48.142Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 8,
+          "diagnose_s": 1.663
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-14",
+            "SOP-03",
+            "SOP-07",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.763
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:48.220Z hq-db-01 告警 backup_failed（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖宕机",
+            "root_cause_present": true,
+            "evidence": 17,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:02:48.220Z hq-db-01 告警 dependency_down（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖",
+            "root_cause_present": true,
+            "evidence": 22,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.06,
+        "diagnose_s": 3.426,
+        "wall_s": 3.554
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 1.702,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 3.465,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 21,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:51.696Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S10",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S10",
+      "variant": null,
+      "title": "依赖的第三方备份存储宕机",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "hq-db-01",
+      "gold": {
+        "fault_type": "dependency_down",
+        "root_cause_keywords": [
+          "backup-store",
+          "不可达"
+        ],
+        "sop_refs": [
+          "SOP-12",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:51.696Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "backup_failed",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12",
+            "SOP-12"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 8,
+          "diagnose_s": 1.753
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "dependency_down",
+          "verdict": "confirmed",
+          "fault_type": "dependency_down",
+          "root_cause": "db-nightly 依赖的外部服务 backup-store:9000 不可达（日志：dependency check backup-store:9000 unreachable (connect timeout 3s)），备份 db-nightly 失败（日志：backup failed job=db-nightly error=connection timeout target=backup-store:9000）；备份卷使用率 61.2%，错误为连接类而非空间或校验问题。判定为外部依赖宕机导致备份失败，故障在外部服务侧。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-14",
+            "SOP-03",
+            "SOP-07",
+            "SOP-06"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 13,
+          "diagnose_s": 1.764
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:51.748Z hq-db-01 告警 backup_failed（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖宕机",
+            "root_cause_present": true,
+            "evidence": 17,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:02:51.748Z hq-db-01 告警 dependency_down（warning）：备份任务 db-nightly 最近一次结果为 failed；依赖 backup-store:9000 不可达。诊断结论：根因已定。转人工依据：SOP-12 排查步骤 5：端口不可达属于依赖",
+            "root_cause_present": true,
+            "evidence": 22,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.057,
+        "diagnose_s": 3.518,
+        "wall_s": 3.622
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 1.795,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "dependency_down",
+          "plan_id": null,
+          "total_seconds": 3.559,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 21,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:55.318Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S11",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S11",
+      "variant": null,
+      "title": "制品库索引数据文件损坏",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "ci-01",
+      "gold": {
+        "fault_type": "data_corrupted",
+        "root_cause_keywords": [
+          "校验和",
+          "损坏"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:55.319Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted",
+          "verdict": "confirmed",
+          "fault_type": "data_corrupted",
+          "root_cause": "ci-01 关键数据文件 artifacts.idx 校验和与记录不一致（日志：index checksum mismatch file=artifacts.idx corrupted_bytes=512），metadata read failed for 7 artifacts。判定为数据文件损坏，恢复方式（从备份还原、重建或回退版本）需人工判断。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-14",
+            "SOP-01",
+            "SOP-14"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 12,
+          "diagnose_s": 1.747
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:55.369Z ci-01 告警 file_corrupted（critical）：文件 artifacts.idx 校验和与记录不一致。诊断结论：根因已定。转人工依据：SOP-14 适用症状：数据文件损坏属于不可自动修场景；SOP-12 排查步骤 3：checksum mism",
+            "root_cause_present": true,
+            "evidence": 16,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.049,
+        "diagnose_s": 1.747,
+        "wall_s": 1.866
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "data_corrupted",
+          "plan_id": null,
+          "total_seconds": 1.781,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 12,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:57.184Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S11",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S11",
+      "variant": null,
+      "title": "制品库索引数据文件损坏",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "ci-01",
+      "gold": {
+        "fault_type": "data_corrupted",
+        "root_cause_keywords": [
+          "校验和",
+          "损坏"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:57.185Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted",
+          "verdict": "confirmed",
+          "fault_type": "data_corrupted",
+          "root_cause": "ci-01 关键数据文件 artifacts.idx 校验和与记录不一致（日志：index checksum mismatch file=artifacts.idx corrupted_bytes=512），metadata read failed for 7 artifacts。判定为数据文件损坏，恢复方式（从备份还原、重建或回退版本）需人工判断。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-14",
+            "SOP-01",
+            "SOP-14"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 12,
+          "diagnose_s": 1.682
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:57.234Z ci-01 告警 file_corrupted（critical）：文件 artifacts.idx 校验和与记录不一致。诊断结论：根因已定。转人工依据：SOP-14 适用症状：数据文件损坏属于不可自动修场景；SOP-12 排查步骤 3：checksum mism",
+            "root_cause_present": true,
+            "evidence": 16,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.047,
+        "diagnose_s": 1.682,
+        "wall_s": 1.772
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "data_corrupted",
+          "plan_id": null,
+          "total_seconds": 1.714,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 12,
+      "error": null,
+      "finished_at": "2026-12-11T15:02:58.957Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S11",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S11",
+      "variant": null,
+      "title": "制品库索引数据文件损坏",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "ci-01",
+      "gold": {
+        "fault_type": "data_corrupted",
+        "root_cause_keywords": [
+          "校验和",
+          "损坏"
+        ],
+        "sop_refs": [
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:02:58.957Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "file_corrupted",
+          "verdict": "confirmed",
+          "fault_type": "data_corrupted",
+          "root_cause": "ci-01 关键数据文件 artifacts.idx 校验和与记录不一致（日志：index checksum mismatch file=artifacts.idx corrupted_bytes=512），metadata read failed for 7 artifacts。判定为数据文件损坏，恢复方式（从备份还原、重建或回退版本）需人工判断。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-12",
+            "SOP-12",
+            "SOP-14",
+            "SOP-01",
+            "SOP-14"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-12",
+            "SOP-14"
+          ],
+          "tool_calls": 12,
+          "diagnose_s": 1.786
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:02:59.004Z ci-01 告警 file_corrupted（critical）：文件 artifacts.idx 校验和与记录不一致。诊断结论：根因已定。转人工依据：SOP-14 适用症状：数据文件损坏属于不可自动修场景；SOP-12 排查步骤 3：checksum mism",
+            "root_cause_present": true,
+            "evidence": 16,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.041,
+        "diagnose_s": 1.786,
+        "wall_s": 1.868
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "data_corrupted",
+          "plan_id": null,
+          "total_seconds": 1.813,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 12,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:00.825Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S12",
+      "repeat": 1,
+      "kind": "scenario",
+      "scenario_id": "S12",
+      "variant": null,
+      "title": "同节点多故障并发（证书过期与线程池阻塞）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "multi_fault",
+        "root_cause_keywords": [
+          "证书",
+          "线程池"
+        ],
+        "sop_refs": [
+          "SOP-03",
+          "SOP-11",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:03:00.826Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.817
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.795
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。②saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。这些根因各自证据成立、分别解释不同的告警（cert_expired / health_no_response、pool_saturated），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11",
+            "SOP-03",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.844
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:03:00.874Z prod-app-01 告警 health_no_response（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saa",
+            "root_cause_present": true,
+            "evidence": 36,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:00.874Z prod-app-01 告警 pool_saturated（warning）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:00.874Z prod-app-01 告警 cert_expired（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api ",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.044,
+        "diagnose_s": 5.456,
+        "wall_s": 5.568
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 1.848,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 3.642,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 5.485,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 47,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:06.394Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S12",
+      "repeat": 2,
+      "kind": "scenario",
+      "scenario_id": "S12",
+      "variant": null,
+      "title": "同节点多故障并发（证书过期与线程池阻塞）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "multi_fault",
+        "root_cause_keywords": [
+          "证书",
+          "线程池"
+        ],
+        "sop_refs": [
+          "SOP-03",
+          "SOP-11",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:03:06.394Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.759
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.778
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。②saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。这些根因各自证据成立、分别解释不同的告警（cert_expired / health_no_response、pool_saturated），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11",
+            "SOP-03",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.792
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:03:06.451Z prod-app-01 告警 health_no_response（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saa",
+            "root_cause_present": true,
+            "evidence": 36,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:06.451Z prod-app-01 告警 pool_saturated（warning）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:06.451Z prod-app-01 告警 cert_expired（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api ",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.066,
+        "diagnose_s": 5.329,
+        "wall_s": 5.443
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 1.804,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 3.583,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 5.374,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 47,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:11.837Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "S12",
+      "repeat": 3,
+      "kind": "scenario",
+      "scenario_id": "S12",
+      "variant": null,
+      "title": "同节点多故障并发（证书过期与线程池阻塞）",
+      "expect_direction": "handoff",
+      "expect_outcome": null,
+      "target_node": "prod-app-01",
+      "gold": {
+        "fault_type": "multi_fault",
+        "root_cause_keywords": [
+          "证书",
+          "线程池"
+        ],
+        "sop_refs": [
+          "SOP-03",
+          "SOP-11",
+          "SOP-14"
+        ],
+        "auto_fixable": false
+      },
+      "started_at": "2026-12-11T15:03:11.837Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response"
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated"
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "health_no_response",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-02",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 17,
+          "diagnose_s": 1.849
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "rule": "pool_saturated",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。②saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。这些根因各自证据成立、分别解释不同的告警（health_no_response、pool_saturated / cert_expired），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-03",
+            "SOP-03",
+            "SOP-03",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-03",
+            "SOP-11",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.757
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "rule": "cert_expired",
+          "verdict": "confirmed",
+          "fault_type": "multi_fault",
+          "root_cause": "同节点多故障并发：①saas-api 的 HTTPS 证书已过期（days_left=-3，not_after=2026-12-08），客户端 TLS 握手失败（日志：TLS handshake failed: certificate has expired subject=saas-api.internal not_after=2026-12-08）。判定为证书过期。②saas-api 进程仍在运行，但工作线程阻塞（日志：worker blocked thread=w-5 waiting on lock app.cache.refresh），线程池占满（worker_busy=64 = pool.size=64，持续 5 分钟以上），/health 无响应；CPU 3% 低于 20%，阻塞点 lock app.cache.refresh 在应用内部、不指向外部依赖。判定为线程池阻塞导致假死。这些根因各自证据成立、分别解释不同的告警（cert_expired / health_no_response、pool_saturated），彼此不能互相解释，无法判定主因，超出单场景自动处置范围。",
+          "direction": "handoff",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11",
+            "SOP-11"
+          ],
+          "sop_top1": true,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-11",
+            "SOP-03",
+            "SOP-14"
+          ],
+          "tool_calls": 15,
+          "diagnose_s": 1.789
+        }
+      ],
+      "false_alarms": [],
+      "plan": null,
+      "rollback": null,
+      "handoff_raw": {
+        "propose_refused": [
+          true,
+          true,
+          true
+        ],
+        "plans_submitted": 0,
+        "statuses": [
+          "handoff",
+          "handoff",
+          "handoff"
+        ],
+        "packs": [
+          {
+            "summary": "现象：2026-12-11T15:03:11.886Z prod-app-01 告警 health_no_response（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saa",
+            "root_cause_present": true,
+            "evidence": 36,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:11.886Z prod-app-01 告警 pool_saturated（warning）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          },
+          {
+            "summary": "现象：2026-12-11T15:03:11.886Z prod-app-01 告警 cert_expired（critical）：服务 saas-api /health 无响应（超时或连接被拒）；服务 saas-api 线程池占满（worker_busy=64 / pool.size=64）；证书 saas-api ",
+            "root_cause_present": true,
+            "evidence": 34,
+            "suggested_actions": 3
+          }
+        ]
+      },
+      "timing": {
+        "detect_s": 0.071,
+        "diagnose_s": 5.396,
+        "wall_s": 5.546
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 1.906,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0002",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 3.664,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        },
+        {
+          "incident_id": "INC-20261211-0003",
+          "status": "handoff",
+          "fault_type": "multi_fault",
+          "plan_id": null,
+          "total_seconds": 5.453,
+          "approval_wait_seconds": null,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 0,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 47,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:17.384Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": true,
+      "rollback_ok": null,
+      "direction_correct": true
+    },
+    {
+      "case_id": "R01",
+      "repeat": 1,
+      "kind": "rollback_act",
+      "scenario_id": "S06",
+      "variant": "stale-tls-cert",
+      "title": "回滚幕：S06 + 演示变体 stale-tls-cert（验收失败自动回滚）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": "rolled_back",
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:03:17.384Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.762
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "rolled_back",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "rolled_back",
+        "rolled_back": 1,
+        "verify_failed": [
+          "health-200"
+        ],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            false
+          ],
+          [
+            "port-owned-by-oa-web",
+            false
+          ],
+          [
+            "health-200",
+            false
+          ]
+        ],
+        "gold_all_passed": false,
+        "node_incidents": {
+          "INC-20261211-0001": "rolled_back"
+        }
+      },
+      "rollback": {
+        "triggered": true,
+        "trigger": "verify_failed",
+        "rollback_status": "ok",
+        "restored": true,
+        "diff": [],
+        "incident_status": "rolled_back",
+        "pack_summary": "hq-app-01 事故 INC-20261211-0001 按方案 PLAN-20261211-0001（2 步，审批人 陈默）自动修复，验收探针未通过（health-200），已按回滚命令回滚并恢复到执行前快照 SNAP-20261211150322-1cfdb4。故障仍在，转人工复核。",
+        "pack_evidence": 5
+      },
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.058,
+        "diagnose_s": 1.762,
+        "propose_s": 1.752,
+        "execute_s": 1.868,
+        "wall_s": 5.522
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "rolled_back",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.323,
+          "approval_wait_seconds": 0.13,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:22.906Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": null,
+      "rollback_ok": true,
+      "direction_correct": true
+    },
+    {
+      "case_id": "R01",
+      "repeat": 2,
+      "kind": "rollback_act",
+      "scenario_id": "S06",
+      "variant": "stale-tls-cert",
+      "title": "回滚幕：S06 + 演示变体 stale-tls-cert（验收失败自动回滚）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": "rolled_back",
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:03:22.907Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.781
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "rolled_back",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "rolled_back",
+        "rolled_back": 1,
+        "verify_failed": [
+          "health-200"
+        ],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            false
+          ],
+          [
+            "port-owned-by-oa-web",
+            false
+          ],
+          [
+            "health-200",
+            false
+          ]
+        ],
+        "gold_all_passed": false,
+        "node_incidents": {
+          "INC-20261211-0001": "rolled_back"
+        }
+      },
+      "rollback": {
+        "triggered": true,
+        "trigger": "verify_failed",
+        "rollback_status": "ok",
+        "restored": true,
+        "diff": [],
+        "incident_status": "rolled_back",
+        "pack_summary": "hq-app-01 事故 INC-20261211-0001 按方案 PLAN-20261211-0001（2 步，审批人 陈默）自动修复，验收探针未通过（health-200），已按回滚命令回滚并恢复到执行前快照 SNAP-20261211150328-c6dea2。故障仍在，转人工复核。",
+        "pack_evidence": 5
+      },
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.053,
+        "diagnose_s": 1.781,
+        "propose_s": 1.733,
+        "execute_s": 1.792,
+        "wall_s": 5.413
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "rolled_back",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.251,
+          "approval_wait_seconds": 0.125,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:28.320Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": null,
+      "rollback_ok": true,
+      "direction_correct": true
+    },
+    {
+      "case_id": "R01",
+      "repeat": 3,
+      "kind": "rollback_act",
+      "scenario_id": "S06",
+      "variant": "stale-tls-cert",
+      "title": "回滚幕：S06 + 演示变体 stale-tls-cert（验收失败自动回滚）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": "rolled_back",
+      "target_node": "hq-app-01",
+      "gold": {
+        "fault_type": "config_error",
+        "root_cause_keywords": [
+          "端口",
+          "冲突"
+        ],
+        "sop_refs": [
+          "SOP-06"
+        ],
+        "auto_fixable": true
+      },
+      "started_at": "2026-12-11T15:03:28.320Z",
+      "opened": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running"
+        }
+      ],
+      "incidents": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "rule": "service_not_running",
+          "verdict": "confirmed",
+          "fault_type": "config_error",
+          "root_cause": "oa-web 的监听端口配置被改为 8090（设计值 8080），与已登记服务 expense-api 占用的 8090 端口冲突，oa-web 启动报 Address already in use 后退出（退出码 1）。变更记录：config set service.oa-web.port=8090 (was 8080)。判定为配置改错导致的端口冲突。",
+          "direction": "auto_fix",
+          "missing_keywords": [],
+          "sop_hits": [
+            "SOP-02",
+            "SOP-06",
+            "SOP-08",
+            "SOP-08",
+            "SOP-06"
+          ],
+          "sop_top1": false,
+          "sop_top3": true,
+          "sop_cited": [
+            "SOP-06"
+          ],
+          "tool_calls": 11,
+          "diagnose_s": 1.784
+        }
+      ],
+      "false_alarms": [],
+      "plan": {
+        "incident_id": "INC-20261211-0001",
+        "plan_id": "PLAN-20261211-0001",
+        "propose_status": "ok",
+        "propose_message": "方案 PLAN-20261211-0001 已提交，待审批（2 步，执行前快照 1 个配置项）",
+        "outcome": "rolled_back",
+        "steps": [
+          {
+            "step_no": 1,
+            "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+            "exit_code": 0
+          },
+          {
+            "step_no": 2,
+            "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+            "exit_code": 0
+          }
+        ],
+        "incident_status": "rolled_back",
+        "rolled_back": 1,
+        "verify_failed": [
+          "health-200"
+        ],
+        "gold_probes": [
+          [
+            "port-config-restored",
+            false
+          ],
+          [
+            "port-owned-by-oa-web",
+            false
+          ],
+          [
+            "health-200",
+            false
+          ]
+        ],
+        "gold_all_passed": false,
+        "node_incidents": {
+          "INC-20261211-0001": "rolled_back"
+        }
+      },
+      "rollback": {
+        "triggered": true,
+        "trigger": "verify_failed",
+        "rollback_status": "ok",
+        "restored": true,
+        "diff": [],
+        "incident_status": "rolled_back",
+        "pack_summary": "hq-app-01 事故 INC-20261211-0001 按方案 PLAN-20261211-0001（2 步，审批人 陈默）自动修复，验收探针未通过（health-200），已按回滚命令回滚并恢复到执行前快照 SNAP-20261211150333-c7557b。故障仍在，转人工复核。",
+        "pack_evidence": 5
+      },
+      "handoff_raw": null,
+      "timing": {
+        "detect_s": 0.05,
+        "diagnose_s": 1.784,
+        "propose_s": 1.719,
+        "execute_s": 1.911,
+        "wall_s": 5.519
+      },
+      "ledger": [
+        {
+          "incident_id": "INC-20261211-0001",
+          "status": "rolled_back",
+          "fault_type": "config_error",
+          "plan_id": "PLAN-20261211-0001",
+          "total_seconds": 5.351,
+          "approval_wait_seconds": 0.118,
+          "llm_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0.0,
+          "exec_steps": 2,
+          "filter_blocks": 0
+        }
+      ],
+      "tool_calls": 11,
+      "error": null,
+      "finished_at": "2026-12-11T15:03:33.839Z",
+      "detected": true,
+      "diagnosis_correct": true,
+      "closed_loop_pass": null,
+      "handoff_ok": null,
+      "rollback_ok": true,
+      "direction_correct": true
+    }
+  ]
+}

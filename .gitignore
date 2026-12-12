@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# 本地配置与运行期数据（只提交 .env.example）
+.env
+var/
+*.db
+*.sqlite3
+
+# 评测产物按期提交，临时结果不进库
+results/tmp/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

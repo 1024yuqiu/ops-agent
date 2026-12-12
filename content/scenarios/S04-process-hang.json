@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S04",
+  "title": "进程假死（线程池阻塞）",
+  "fault_type": "process_hang",
+  "root_cause": "hq-app-01 的 crm-api 进程仍在运行，但工作线程阻塞在应用自身的调用上，线程池占满（worker_busy 等于 pool.size=16），/health 超时无响应。CPU 低于 20%，阻塞不指向外部依赖。",
+  "root_cause_keywords": ["线程池", "阻塞"],
+  "auto_fixable": true,
+  "target_node": "hq-app-01",
+  "injection": {
+    "action": "block_worker_pool",
+    "params": {
+      "service": "crm-api",
+      "pool_size": 16,
+      "blocked_on": "application"
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "丢弃阻塞的工作线程并重建 crm-api 线程池",
+      "command": "nodectl --node hq-app-01 service pool-reset --name crm-api --timeout 30s",
+      "expected_effect": "worker_busy 降到 0，/health 恢复 HTTP 200",
+      "rollback_command": "nodectl --node hq-app-01 service pool-size --name crm-api --size 16",
+      "snapshot_keys": ["service.crm-api.pool.size"]
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "health-200", "type": "http_status", "target": "/health", "expect": 200 },
+    { "probe_id": "pool-not-saturated", "type": "pool_not_saturated", "target": "crm-api", "expect": true },
+    { "probe_id": "process-running", "type": "process_alive", "target": "crm-api", "expect": true }
+  ],
+  "sop_refs": ["SOP-03"],
+  "notes": "pool-reset 会中断 30 秒内的在途请求。crm-api 执行前需确认没有批量导入任务。数据全部为虚构，仅做演示用途。"
+}

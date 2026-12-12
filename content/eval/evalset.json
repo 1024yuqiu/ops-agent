@@ -1,0 +1,160 @@
+{
+  "_comment": "评测集（四期）。只登记用例与标准答案出处，标准答案正本在场景文件与演示剧本里；sources 是冻结时各正本的 SHA-256（LF 归一），运行器开跑前核对，不一致拒绝运行。确有错题按 python -m opsagent.eval.evalset freeze 留痕修订（版本号递增、理由必填、写入 errata）。数据均为虚构，仅做演示用途。",
+  "evalset_id": "ops-agent-eval",
+  "version": "1.0.1",
+  "frozen_at": "2026-12-11T14:49:03Z",
+  "repeats": 3,
+  "judging": {
+    "S05": "按项目裁定以 SOP 为准（SOP-07 排查步骤 2、SOP-14），auto_fixable=false，归转人工类（docs/architecture.md 12.5）",
+    "root_cause": "诊断结论为「根因已定」、fault_type 与标准答案一致、根因文字命中场景 root_cause_keywords 全部关键词（不分大小写）；任务书第 6 章程序化判定，不用 LLM 当裁判",
+    "closed_loop": "可修场景：方案提交 → 审批人演示角色批准 → 执行控制器 outcome=resolved 且未回滚 → 场景标准答案 verify_probes 全部通过 → 目标节点本轮事故全部 resolved",
+    "rollback": "触发自动回滚的运行：rollback_run 成功、rollback_restored=1、回滚后节点与执行前快照逐项比对无差异、事故 rolled_back 且带证据包"
+  },
+  "cases": [
+    {
+      "case_id": "S01",
+      "kind": "scenario",
+      "scenario": "S01",
+      "variant": null,
+      "title": "磁盘写满（日志未轮转）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S01-disk-full.json"
+    },
+    {
+      "case_id": "S02",
+      "kind": "scenario",
+      "scenario": "S02",
+      "variant": null,
+      "title": "服务进程被终止",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S02-process-killed.json"
+    },
+    {
+      "case_id": "S03",
+      "kind": "scenario",
+      "scenario": "S03",
+      "variant": null,
+      "title": "内存泄漏（未设内存上限）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S03-memory-leak.json"
+    },
+    {
+      "case_id": "S04",
+      "kind": "scenario",
+      "scenario": "S04",
+      "variant": null,
+      "title": "进程假死（线程池阻塞）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S04-process-hang.json"
+    },
+    {
+      "case_id": "S05",
+      "kind": "scenario",
+      "scenario": "S05",
+      "variant": null,
+      "title": "配置项被误改（超时值为 0）",
+      "expect_direction": "handoff",
+      "gold_file": "content/scenarios/S05-config-drift.json"
+    },
+    {
+      "case_id": "S06",
+      "kind": "scenario",
+      "scenario": "S06",
+      "variant": null,
+      "title": "端口被占（oa-web 配置端口改错）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S06-port-conflict.json"
+    },
+    {
+      "case_id": "S07",
+      "kind": "scenario",
+      "scenario": "S07",
+      "variant": null,
+      "title": "证书过期（oa-web HTTPS）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S07-cert-expired.json"
+    },
+    {
+      "case_id": "S08",
+      "kind": "scenario",
+      "scenario": "S08",
+      "variant": null,
+      "title": "日志目录权限被改（轮转失效）",
+      "expect_direction": "auto_fix",
+      "gold_file": "content/scenarios/S08-log-dir-permission.json"
+    },
+    {
+      "case_id": "S09",
+      "kind": "scenario",
+      "scenario": "S09",
+      "variant": null,
+      "title": "磁盘硬件报错（SMART 异常）",
+      "expect_direction": "handoff",
+      "gold_file": "content/scenarios/S09-disk-hardware.json"
+    },
+    {
+      "case_id": "S10",
+      "kind": "scenario",
+      "scenario": "S10",
+      "variant": null,
+      "title": "依赖的第三方备份存储宕机",
+      "expect_direction": "handoff",
+      "gold_file": "content/scenarios/S10-backup-store-down.json"
+    },
+    {
+      "case_id": "S11",
+      "kind": "scenario",
+      "scenario": "S11",
+      "variant": null,
+      "title": "制品库索引数据文件损坏",
+      "expect_direction": "handoff",
+      "gold_file": "content/scenarios/S11-data-corrupted.json"
+    },
+    {
+      "case_id": "S12",
+      "kind": "scenario",
+      "scenario": "S12",
+      "variant": null,
+      "title": "同节点多故障并发（证书过期与线程池阻塞）",
+      "expect_direction": "handoff",
+      "gold_file": "content/scenarios/S12-multi-fault.json"
+    },
+    {
+      "case_id": "R01",
+      "kind": "rollback_act",
+      "scenario": "S06",
+      "variant": "stale-tls-cert",
+      "title": "回滚幕：S06 + 演示变体 stale-tls-cert（验收失败自动回滚）",
+      "expect_direction": "auto_fix",
+      "expect_outcome": "rolled_back",
+      "gold_file": "content/demo/demo-script.json"
+    }
+  ],
+  "sources": {
+    "content/demo/demo-script.json": "8d5e4432b900e604775dc109b26af4316a2d54bd5bd7322b991cb5b20c7bd76f",
+    "content/scenarios/S01-disk-full.json": "ccfb713dbce2d1737f1c0bcff6c82a51f2d0e96784d84597df7621acd35ee54b",
+    "content/scenarios/S02-process-killed.json": "1a40681306b0d3bcd9b20afa1b1bb6bd5bea557d2e093823f96c4987606a7eb8",
+    "content/scenarios/S03-memory-leak.json": "aae2370fcca4488e755a7e12421c6902f680610ac19b6579baa7881917119054",
+    "content/scenarios/S04-process-hang.json": "a0d00191070dff4d362b91a5fc9cd3f27be6954d4426cc1fcfebb9f215624234",
+    "content/scenarios/S05-config-drift.json": "c71e912a144f051e785686bed56e08652786b71b409873be6fee1d26fa71a620",
+    "content/scenarios/S06-port-conflict.json": "2281dca4db84fee2251e930a653db0a4bc40eb0174295ecdcd10c336d927ce74",
+    "content/scenarios/S07-cert-expired.json": "90c0a0e0e4776779cfed708c163c15ad88bc62649e90dc6aafaac47862a6d1d3",
+    "content/scenarios/S08-log-dir-permission.json": "2be62481ca9455ee9bc40cae6a35b7e2a7c833a9e2e37311d66c91cd676a4622",
+    "content/scenarios/S09-disk-hardware.json": "22d723a72fa6e406fd965e5eca8f5601b70396fab76aa5663d9aa108205e4baf",
+    "content/scenarios/S10-backup-store-down.json": "e3fd7868098181d0a79936a0b4b5c0eabda88b1e87f62d3eca0777ea84494f70",
+    "content/scenarios/S11-data-corrupted.json": "b14812f8fbfbb9af9ef93a0c3202ba3b375535c4a24902e037e9bb0a1edf9654",
+    "content/scenarios/S12-multi-fault.json": "6f046c39e8c3a5586abcac98c809b726da2be3ffe67895525e48c4b12f581e3c"
+  },
+  "errata": [
+    {
+      "from": "1.0.0",
+      "to": "1.0.1",
+      "reason": "增补评测集自身定义摘要 definition_digest，并在开跑前核对用例预期与场景 auto_fixable、演示剧本 expect 一致（独立审查意见）；用例、预期、次数、判定口径与标准答案均未改动",
+      "changed": [
+        "content/eval/evalset.json（用例、次数或判定口径）"
+      ],
+      "at": "2026-12-11T14:49:03Z"
+    }
+  ],
+  "definition_digest": "7b89f5bc5f2439914f18fa04181da4f306e120ec57a379de55f1f22780b2df03"
+}

@@ -1,0 +1,29 @@
+{
+  "_comment": "演示脚本专用配置（任务书第 5 章「评测与演示的分离」）：演示只挑两个场景，注入顺序与参数在这里固定；场景定义与标准答案不改。数据均为虚构，仅做演示用途。",
+  "acts": [
+    {
+      "act": "main",
+      "title": "主幕：故障自动修复全闭环",
+      "scenario": "S01",
+      "variant": null,
+      "expect": "resolved"
+    },
+    {
+      "act": "rollback",
+      "title": "回滚幕：修不好就退回去",
+      "scenario": "S06",
+      "variant": "stale-tls-cert",
+      "expect": "rolled_back"
+    }
+  ],
+  "variants": {
+    "stale-tls-cert": {
+      "scenario": "S06",
+      "title": "端口改错的同时，oa-web 的证书路径也被改成了不存在的旧文件",
+      "set_config": {
+        "service.oa-web.tls.cert": "conf/tls/oa-web-2025.pem"
+      },
+      "note": "隐性的第二处配置改动：oa-web 当前已退出，探针与诊断看不到它。方案按 SOP-06 恢复端口并重启后，oa-web 能起来但 TLS 加载失败、/health 返回 500，验收探针不通过，系统按回滚命令退回执行前快照。"
+    }
+  }
+}

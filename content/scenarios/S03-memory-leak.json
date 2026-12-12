@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S03",
+  "title": "内存泄漏（未设内存上限）",
+  "fault_type": "memory_leak",
+  "root_cause": "prod-app-01 的 saas-worker 内存持续增长，约 120 MB/小时，2 小时内无回落；service.saas-worker.mem_limit_mb 未设置，进程可无限制占用宿主内存，最终触发 Out of memory。",
+  "root_cause_keywords": ["泄漏", "限额"],
+  "auto_fixable": true,
+  "target_node": "prod-app-01",
+  "injection": {
+    "action": "leak_memory",
+    "params": {
+      "service": "saas-worker",
+      "growth_mb_per_hour": 120,
+      "mem_limit_mb": "unset"
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "为 saas-worker 设置 2048 MB 内存上限止血，超限由守护进程回收 worker",
+      "command": "nodectl --node prod-app-01 service set-mem-limit --name saas-worker --limit 2048M",
+      "expected_effect": "service.saas-worker.mem_limit_mb 读回 2048M，mem_rss_mb 不再超过上限",
+      "rollback_command": "nodectl --node prod-app-01 service set-mem-limit --name saas-worker --limit unset",
+      "snapshot_keys": ["service.saas-worker.mem_limit_mb"]
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "mem-under-limit", "type": "mem_rss_below", "target": "saas-worker", "expect": 2048 },
+    { "probe_id": "limit-applied", "type": "config_equals", "target": "service.saas-worker.mem_limit_mb", "expect": "2048M" },
+    { "probe_id": "worker-alive", "type": "process_alive", "target": "saas-worker", "expect": true }
+  ],
+  "sop_refs": ["SOP-05"],
+  "notes": "限额只是止血，泄漏代码本身不在自动处置范围内。数据全部为虚构，仅做演示用途。"
+}

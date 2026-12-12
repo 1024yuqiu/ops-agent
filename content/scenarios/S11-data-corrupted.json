@@ -1,0 +1,40 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S11",
+  "title": "制品库索引数据文件损坏",
+  "fault_type": "data_corrupted",
+  "root_cause": "ci-01 制品库索引文件 artifacts.idx 的校验和与记录不一致，部分制品元数据损坏。恢复方式（从备份还原、重建索引或回退版本）需要人工判断，不能自动决定。",
+  "root_cause_keywords": ["校验和", "损坏"],
+  "auto_fixable": false,
+  "target_node": "ci-01",
+  "injection": {
+    "action": "corrupt_file",
+    "params": {
+      "file": "artifacts.idx",
+      "bytes": 512
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "manual",
+      "step": 1,
+      "description": "暂停制品库写入，保留损坏文件副本作为证据，不删除、不覆盖"
+    },
+    {
+      "kind": "manual",
+      "step": 2,
+      "description": "核对最近一次成功备份与构建记录，列出受影响的制品清单"
+    },
+    {
+      "kind": "manual",
+      "step": 3,
+      "description": "由负责人决定恢复方式（从备份还原、重建索引或回退版本），并由人工执行与验收"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "index-checksum-mismatch", "type": "checksum_match", "target": "artifacts.idx", "expect": false },
+    { "probe_id": "ci-runner-untouched", "type": "process_alive", "target": "ci-runner", "expect": true }
+  ],
+  "sop_refs": ["SOP-14"],
+  "notes": "校验和不一致的判定依据见 SOP-12 的 checksum mismatch 分流，本场景转人工。数据全部为虚构，仅做演示用途。"
+}

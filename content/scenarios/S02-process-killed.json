@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S02",
+  "title": "服务进程被终止",
+  "fault_type": "process_killed",
+  "root_cause": "prod-app-01 的 saas-api 进程被外部 SIGTERM 信号终止。无人为停止记录，无 OOM 迹象，端口与配置正常，服务停在 exited 状态。",
+  "root_cause_keywords": ["被终止", "SIGTERM"],
+  "auto_fixable": true,
+  "target_node": "prod-app-01",
+  "injection": {
+    "action": "kill_process",
+    "params": {
+      "service": "saas-api",
+      "signal": "SIGTERM"
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "重新拉起 saas-api 进程",
+      "command": "nodectl --node prod-app-01 service start --name saas-api",
+      "expected_effect": "saas-api 进程启动，service status 显示 running",
+      "rollback_command": "nodectl --node prod-app-01 service stop --name saas-api --mode graceful"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "process-running", "type": "process_alive", "target": "saas-api", "expect": true },
+    { "probe_id": "health-200", "type": "http_status", "target": "/health", "expect": 200 }
+  ],
+  "sop_refs": ["SOP-02"],
+  "notes": "saas-api 为产品线对外生产实例，所有动作需审批后执行。数据全部为虚构，仅做演示用途。"
+}

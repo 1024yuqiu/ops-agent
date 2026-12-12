@@ -1,0 +1,35 @@
+{
+  "name": "CMDB 资产查询（企业接口 #6 备接）",
+  "version": 1,
+  "notes": "通用 REST 形态：按主机名查资产。接真 CMDB 时在对端（或网关）提供同形接口，或改 opsagent.integrations.cmdb 的字段映射。数据均为虚构，仅做演示用途。",
+  "endpoint": {
+    "method": "GET",
+    "path": "/api/v1/assets",
+    "query_required": ["hostname"],
+    "headers": {"Authorization": "Bearer <token>"}
+  },
+  "response_required": ["data", "total"],
+  "asset_required": {
+    "hostname": "string",
+    "asset_id": "string",
+    "env": "string",
+    "owner": "string",
+    "department": "string",
+    "business": "array",
+    "criticality": "string"
+  },
+  "asset_optional": {
+    "ip": "string",
+    "os": "string",
+    "location": "string",
+    "maintenance_window": "string",
+    "vendor": "string",
+    "purchase_date": "string",
+    "tags": "array"
+  },
+  "errors": {
+    "401": "令牌缺失或错误",
+    "404": "路径不存在",
+    "200 + data=[]": "查无此主机（适配器返回 None，不算错误）"
+  }
+}

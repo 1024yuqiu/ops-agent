@@ -1,0 +1,41 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S09",
+  "title": "磁盘硬件报错（SMART 异常）",
+  "fault_type": "disk_hardware",
+  "root_cause": "hq-db-01 数据卷所在物理盘的 SMART 自检报告 Reallocated_Sector_Ct 持续增长并出现介质错误，属于硬件故障。数据写入与迁移都可能加剧损坏，超出自动处置范围。",
+  "root_cause_keywords": ["SMART", "硬件"],
+  "auto_fixable": false,
+  "target_node": "hq-db-01",
+  "injection": {
+    "action": "inject_smart_error",
+    "params": {
+      "volume": "data",
+      "attribute": "Reallocated_Sector_Ct",
+      "raw_value": 24
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "manual",
+      "step": 1,
+      "description": "核对数据卷最近一次完整备份与副本状态，写入转人工证据包"
+    },
+    {
+      "kind": "manual",
+      "step": 2,
+      "description": "由运维工程师（周屿或林晚）安排硬件更换窗口，更换前不执行任何写入或迁移动作"
+    },
+    {
+      "kind": "manual",
+      "step": 3,
+      "description": "更换后复核 SMART 状态，并核对 internal-db 数据一致性后再恢复业务"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "smart-alert-present", "type": "disk_smart_alert", "target": "data", "expect": true },
+    { "probe_id": "internal-db-untouched", "type": "process_alive", "target": "internal-db", "expect": true }
+  ],
+  "sop_refs": ["SOP-14"],
+  "notes": "SOP-01 明确硬件 SMART 报错不走磁盘空间告警的处置路径。数据全部为虚构，仅做演示用途。"
+}

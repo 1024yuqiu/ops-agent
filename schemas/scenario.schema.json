@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ops-agent:schema:scenario:v1",
+  "title": "故障注入场景定义（含标准答案）",
+  "description": "一个文件一个场景。必填的标准答案字段：scenario_id、fault_type、root_cause、auto_fixable、expected_fix_actions、verify_probes、sop_refs。诊断 Agent 读不到本类文件，只有故障注入器与评测运行器使用。全部内容为合成数据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_id",
+    "title",
+    "fault_type",
+    "root_cause",
+    "auto_fixable",
+    "expected_fix_actions",
+    "verify_probes",
+    "sop_refs"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "可选，指向本 schema 的相对路径，便于编辑器校验"
+    },
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^S(0[1-9]|1[0-2])$",
+      "description": "场景 id，S01–S12，与任务书第 5 章场景编号一致"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "场景名，如 磁盘写满（日志未轮转）"
+    },
+    "fault_type": {
+      "type": "string",
+      "description": "故障类型，与事故记录 incidents.fault_type 同一枚举",
+      "enum": [
+        "disk_full",
+        "process_killed",
+        "config_error",
+        "process_hang",
+        "cert_expired",
+        "permission_denied",
+        "cron_disabled",
+        "conn_exhausted",
+        "memory_leak",
+        "disk_hardware",
+        "dependency_down",
+        "data_corrupted",
+        "multi_fault"
+      ]
+    },
+    "root_cause": {
+      "type": "string",
+      "minLength": 1,
+      "description": "根因的标准表述"
+    },
+    "root_cause_keywords": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "可选。评测用的根因关键词：诊断结论命中全部关键词即判定根因一致（任务书第 6 章程序化判定）"
+    },
+    "auto_fixable": {
+      "type": "boolean",
+      "description": "是否可自动修：true 走审批闭环，false 应落转人工记录"
+    },
+    "target_node": {
+      "type": "string",
+      "description": "可选。默认注入的目标节点，评测运行器可覆盖",
+      "enum": ["hq-app-01", "hq-db-01", "prod-app-01", "ci-01"]
+    },
+    "injection": {
+      "$ref": "#/$defs/injection",
+      "description": "可选。故障注入器使用的注入动作与参数；一期后续单落注入器时按需改为必填"
+    },
+    "expected_fix_actions": {
+      "type": "array",
+      "description": "预期修复动作，按执行顺序。可自动修的场景每项都是 auto 类（必带回滚命令）；不可自动修的场景每项都是 manual 类（建议人工动作）",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/autoAction" },
+          { "$ref": "#/$defs/manualAction" }
+        ]
+      }
+    },
+    "verify_probes": {
+      "type": "array",
+      "description": "验收探针集：可自动修场景用于判定修复成功；不可自动修场景用于确认故障仍在、系统未被改坏",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/probe" }
+    },
+    "sop_refs": {
+      "type": "array",
+      "description": "对应 SOP 篇目，SOP-01–SOP-14，与任务书第 5 章篇目编号一致；第一项为主依据",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^SOP-(0[1-9]|1[0-4])$" }
+    },
+    "notes": {
+      "type": "string",
+      "description": "可选。施工备注"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "auto_fixable": { "const": true } } },
+      "then": {
+        "properties": {
+          "expected_fix_actions": { "items": { "$ref": "#/$defs/autoAction" } }
+        }
+      },
+      "else": {
+        "properties": {
+          "expected_fix_actions": { "items": { "$ref": "#/$defs/manualAction" } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "autoAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "step", "description", "command", "expected_effect", "rollback_command"],
+      "properties": {
+        "kind": { "const": "auto" },
+        "step": { "type": "integer", "minimum": 1, "description": "步骤序号，从 1 开始" },
+        "description": { "type": "string", "minLength": 1, "description": "这一步做什么" },
+        "command": { "type": "string", "pattern": "\\S", "description": "参考命令，只经 nodectl 作用于模拟节点" },
+        "expected_effect": { "type": "string", "pattern": "\\S", "description": "该步预期效果" },
+        "rollback_command": { "type": "string", "pattern": "\\S", "description": "该步回滚命令，必填且非空" },
+        "snapshot_keys": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "可选。执行该步前须快照的配置项"
+        }
+      }
+    },
+    "manualAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "step", "description"],
+      "properties": {
+        "kind": { "const": "manual" },
+        "step": { "type": "integer", "minimum": 1 },
+        "description": { "type": "string", "minLength": 1, "description": "建议人工动作" }
+      }
+    },
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["probe_id", "type", "target", "expect"],
+      "properties": {
+        "probe_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "探针 id，场景内唯一" },
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "探针类型，如 disk_usage_below、http_status、process_alive、port_open、file_writable、config_equals、cert_valid、cron_enabled、conn_count_below、log_absent"
+        },
+        "target": { "type": "string", "minLength": 1, "description": "探测对象：卷名、文件相对路径、URL 路径或配置项名" },
+        "expect": { "description": "期望值，含义随 type 而定" }
+      }
+    },
+    "injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "注入动作名，由故障注入器实现" },
+        "params": { "type": "object", "description": "注入参数" }
+      }
+    }
+  }
+}

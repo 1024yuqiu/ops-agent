@@ -1,0 +1,42 @@
+[project]
+name = "ops-agent"
+version = "0.1.0"
+description = "服务器运维 Agent 演示作品：模拟节点故障诊断 → 人工审批 → 受控执行 → 自动验收 → 失败回滚（全部数据合成）"
+readme = "README.md"
+requires-python = ">=3.11"
+# 运行期依赖：官方 MCP Python SDK 及其自带的 pydantic；其余能力（SQLite、HTTP、配置）全部用标准库。
+dependencies = [
+    "mcp>=2.3,<3",  # 2.x 起 FastMCP 改名 MCPServer，API 与 1.x 不兼容，锁大版本
+    "pydantic>=2.7",  # 工具输入输出模型直接使用（mcp 本身也依赖它）
+    "paramiko>=3.4,<5",  # 三期：SSH 执行通道（企业接口 #7）的客户端，以及本地模拟节点 SSH 端点
+]
+
+[project.optional-dependencies]
+# 三期：事故/审计库切到 MySQL / PostgreSQL 时才需要的驱动（企业接口 #1）。SQLite 用标准库。
+mysql = ["pymysql>=1.1"]
+postgresql = ["psycopg[binary]>=3.2"]
+
+[dependency-groups]
+# 只给自检与测试用（uv sync 默认安装）。三引擎自检要两个驱动都在。
+dev = [
+    "jsonschema>=4.18",
+    "pymysql>=1.1",
+    "psycopg[binary]>=3.2",
+]
+
+[project.scripts]
+ops-agent-mcp = "opsagent.mcp_server.server:main"
+ops-agent-web = "opsagent.console.app:main"
+ops-agent-patrol = "opsagent.agent.patrol:main"
+ops-agent-incident = "opsagent.agent.incident_cli:main"
+ops-agent-diagnose = "opsagent.agent.diagnosis:main"
+ops-agent-remediate = "opsagent.agent.remediation:main"
+ops-agent-sshd = "opsagent.nodes.sshd:main"
+nodectl = "opsagent.nodes.nodectl:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/opsagent"]

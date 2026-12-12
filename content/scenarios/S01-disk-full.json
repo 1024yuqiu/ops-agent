@@ -1,0 +1,46 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S01",
+  "title": "磁盘写满（日志未轮转）",
+  "fault_type": "disk_full",
+  "root_cause": "应用日志轮转被关闭（log.rotate.enabled=false），logs/oa-web.log 持续增长写满数据卷，服务写日志失败、健康检查返回 500。",
+  "root_cause_keywords": ["日志", "轮转", "磁盘"],
+  "auto_fixable": true,
+  "target_node": "hq-app-01",
+  "injection": {
+    "action": "fill_disk_by_log",
+    "params": {
+      "volume": "data",
+      "file": "logs/oa-web.log",
+      "fill_to_pct": 98,
+      "disable_config": { "log.rotate.enabled": false }
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "切分并压缩当前大日志，释放磁盘空间",
+      "command": "nodectl --node hq-app-01 log rotate --file logs/oa-web.log --compress",
+      "expected_effect": "logs/oa-web.log 归档为 logs/oa-web.log.1.gz，数据卷使用率降到 80% 以下",
+      "rollback_command": "nodectl --node hq-app-01 log unrotate --file logs/oa-web.log"
+    },
+    {
+      "kind": "auto",
+      "step": 2,
+      "description": "重新开启日志轮转，防止再次写满",
+      "command": "nodectl --node hq-app-01 config set log.rotate.enabled true",
+      "expected_effect": "配置 log.rotate.enabled 变为 true，轮转计划恢复",
+      "rollback_command": "nodectl --node hq-app-01 config set log.rotate.enabled false",
+      "snapshot_keys": ["log.rotate.enabled"]
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "disk-below-80", "type": "disk_usage_below", "target": "data", "expect": 80 },
+    { "probe_id": "log-writable", "type": "file_writable", "target": "logs/oa-web.log", "expect": true },
+    { "probe_id": "rotate-enabled", "type": "config_equals", "target": "log.rotate.enabled", "expect": true },
+    { "probe_id": "health-200", "type": "http_status", "target": "/health", "expect": 200 }
+  ],
+  "sop_refs": ["SOP-01", "SOP-13"],
+  "notes": "演示主幕所用场景。磁盘容量为节点内模拟配额，不占宿主机真实磁盘。"
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S07",
+  "title": "证书过期（oa-web HTTPS）",
+  "fault_type": "cert_expired",
+  "root_cause": "hq-app-01 的 oa-web HTTPS 证书 not_after 已过期 3 天（days_left=-3），客户端 TLS 握手失败，日志出现 certificate has expired。证书库中存在有效期充足的替换证书。",
+  "root_cause_keywords": ["证书", "过期"],
+  "auto_fixable": true,
+  "target_node": "hq-app-01",
+  "injection": {
+    "action": "expire_cert",
+    "params": {
+      "service": "oa-web",
+      "days_left": -3
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "从证书库安装已验证的替换证书，旧证书文件保留",
+      "command": "nodectl --node hq-app-01 cert install --service oa-web --from-store <store_id>",
+      "expected_effect": "cert show 读回新的 not_after，有效期不少于 90 天",
+      "rollback_command": "nodectl --node hq-app-01 cert install --service oa-web --from-snapshot SNAP_CERT",
+      "snapshot_keys": ["service.oa-web.tls.cert"]
+    },
+    {
+      "kind": "auto",
+      "step": 2,
+      "description": "重载 oa-web 加载新证书，不中断进程",
+      "command": "nodectl --node hq-app-01 service reload --name oa-web",
+      "expected_effect": "oa-web 加载新证书，TLS 握手成功",
+      "rollback_command": "nodectl --node hq-app-01 service reload --name oa-web"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "cert-valid-30d", "type": "cert_valid", "target": "oa-web", "expect": 30 },
+    { "probe_id": "health-200", "type": "http_status", "target": "/health", "expect": 200 }
+  ],
+  "sop_refs": ["SOP-11"],
+  "notes": "<store_id> 与 SNAP_CERT 为执行时生成的实际值。替换证书只能来自证书库内 status=valid 的条目。数据全部为虚构，仅做演示用途。"
+}

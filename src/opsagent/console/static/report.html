@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1736">
+<title>成绩单 · ops-agent 演示台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="report">
+<div class="banner" role="alert">数据均为虚构，仅做演示用途</div>
+<header class="top">
+  <a class="brand" href="/" aria-label="ops-agent 演示台 首页">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+    <span class="brand-text"><b>ops-agent 演示台</b><small>运维 Agent · 模拟环境</small></span>
+  </a>
+  <div class="nav-label">工作台</div>
+  <nav id="nav" aria-label="主导航"></nav>
+  <div class="side-note">
+    <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>模拟环境</b>
+    节点、日志、事故均为本机进程级模拟，不连接任何真实服务器。
+  </div>
+</header>
+<div class="page">
+<main id="main" aria-live="polite">
+  <div class="loading" aria-busy="true"><span class="spinner" aria-hidden="true"></span>加载中…</div>
+  <div class="skeleton" aria-hidden="true"><i class="line"></i><i></i><i></i><i></i></div>
+</main>
+<footer class="foot">数据均为虚构，仅做演示用途。本页所有节点、日志、事故均为本机进程级模拟，不连接任何真实服务器。</footer>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

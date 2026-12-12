@@ -1,0 +1,45 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S06",
+  "title": "端口被占（oa-web 配置端口改错）",
+  "fault_type": "config_error",
+  "root_cause": "hq-app-01 的 oa-web 监听端口被误改为 8090，与已登记服务 expense-api 的占用冲突，oa-web 启动报 Address already in use。设计端口 8080 空闲，配置与设计值不一致。",
+  "root_cause_keywords": ["端口", "冲突"],
+  "auto_fixable": true,
+  "target_node": "hq-app-01",
+  "injection": {
+    "action": "drift_config",
+    "params": {
+      "key": "service.oa-web.port",
+      "value": 8090,
+      "design_value": 8080,
+      "occupant": "expense-api"
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "把 oa-web 端口配置恢复为设计值 8080",
+      "command": "nodectl --node hq-app-01 config set service.oa-web.port 8080",
+      "expected_effect": "service.oa-web.port 读回 8080",
+      "rollback_command": "nodectl --node hq-app-01 config set service.oa-web.port 8090",
+      "snapshot_keys": ["service.oa-web.port"]
+    },
+    {
+      "kind": "auto",
+      "step": 2,
+      "description": "优雅重启 oa-web，按新配置监听 8080",
+      "command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful",
+      "expected_effect": "oa-web 监听 8080，/health 返回 200",
+      "rollback_command": "nodectl --node hq-app-01 service restart --name oa-web --mode graceful"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "port-config-restored", "type": "config_equals", "target": "service.oa-web.port", "expect": 8080 },
+    { "probe_id": "port-owned-by-oa-web", "type": "port_owner_equals", "target": "8080", "expect": "oa-web" },
+    { "probe_id": "health-200", "type": "http_status", "target": "/health", "expect": 200 }
+  ],
+  "sop_refs": ["SOP-06"],
+  "notes": "8080 被其他登记服务占用的情形不在本场景内，那种情况必须转人工。数据全部为虚构，仅做演示用途。"
+}

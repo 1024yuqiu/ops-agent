@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S08",
+  "title": "日志目录权限被改（轮转失效）",
+  "fault_type": "permission_denied",
+  "root_cause": "prod-app-01 上 saas-api 的日志目录 logs/ 属主被改为 root（原为 saasapi），saas-api 进程无法写入与切分 logs/saas-api.log，轮转返回 permission denied，日志持续增长。",
+  "root_cause_keywords": ["权限", "属主"],
+  "auto_fixable": true,
+  "target_node": "prod-app-01",
+  "injection": {
+    "action": "change_owner",
+    "params": {
+      "path": "logs/",
+      "owner": "root"
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "auto",
+      "step": 1,
+      "description": "把 logs/ 属主恢复为 saasapi",
+      "command": "nodectl --node prod-app-01 fs chown --path logs/ --owner saasapi --group saasapi",
+      "expected_effect": "logs/ 属主读回 saasapi，权限模式保持 0750",
+      "rollback_command": "nodectl --node prod-app-01 fs chown --path logs/ --owner root --group root",
+      "snapshot_keys": ["fs.logs.owner"]
+    },
+    {
+      "kind": "auto",
+      "step": 2,
+      "description": "执行一次日志轮转，恢复日志切分",
+      "command": "nodectl --node prod-app-01 log rotate run --file logs/saas-api.log",
+      "expected_effect": "轮转执行结果为 ok，log rotate status 的 last_result 不再为 permission denied",
+      "rollback_command": "nodectl --node prod-app-01 log unrotate --file logs/saas-api.log"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "logs-dir-owner", "type": "dir_owner_equals", "target": "logs/", "expect": "saasapi" },
+    { "probe_id": "log-writable", "type": "file_writable", "target": "logs/saas-api.log", "expect": true },
+    { "probe_id": "rotate-ok", "type": "log_rotate_status", "target": "logs/saas-api.log", "expect": "ok" }
+  ],
+  "sop_refs": ["SOP-13"],
+  "notes": "只修改 logs/ 目录本身的属主，不递归修改历史日志文件，不删除日志。数据全部为虚构，仅做演示用途。"
+}

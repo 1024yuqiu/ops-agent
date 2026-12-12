@@ -1,0 +1,41 @@
+{
+  "$schema": "../../schemas/scenario.schema.json",
+  "scenario_id": "S10",
+  "title": "依赖的第三方备份存储宕机",
+  "fault_type": "dependency_down",
+  "root_cause": "hq-db-01 的数据库备份 db-nightly 依赖的第三方对象存储 backup-store 宕机，9000 端口不可达，备份连续失败。故障在外部服务侧，本机配置与进程均正常。",
+  "root_cause_keywords": ["backup-store", "不可达"],
+  "auto_fixable": false,
+  "target_node": "hq-db-01",
+  "injection": {
+    "action": "stop_remote_dependency",
+    "params": {
+      "name": "backup-store",
+      "port": 9000
+    }
+  },
+  "expected_fix_actions": [
+    {
+      "kind": "manual",
+      "step": 1,
+      "description": "由负责人陈默对接第三方服务方，确认 backup-store 宕机原因与恢复时间"
+    },
+    {
+      "kind": "manual",
+      "step": 2,
+      "description": "依赖恢复前不重跑 db-nightly，避免重复占用备份卷与数据库读取资源"
+    },
+    {
+      "kind": "manual",
+      "step": 3,
+      "description": "依赖恢复后由值班人员手动重跑备份，并执行 backup verify 校验结果"
+    }
+  ],
+  "verify_probes": [
+    { "probe_id": "backup-store-unreachable", "type": "port_open", "target": "backup-store:9000", "expect": false },
+    { "probe_id": "backup-still-failed", "type": "backup_status", "target": "db-nightly", "expect": "failed" },
+    { "probe_id": "internal-db-untouched", "type": "process_alive", "target": "internal-db", "expect": true }
+  ],
+  "sop_refs": ["SOP-12", "SOP-14"],
+  "notes": "backup-store 为虚构的第三方依赖。自动处置只能判定为依赖宕机并转人工。数据全部为虚构，仅做演示用途。"
+}
